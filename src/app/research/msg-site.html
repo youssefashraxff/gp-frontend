@@ -1,0 +1,113 @@
+@if (message().locked) {
+  <div class="locked">
+    <span class="pin-badge" aria-hidden="true">
+      <svg class="icon" viewBox="0 0 24 24">
+        <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </svg>
+    </span>
+    <span class="locked-text">
+      <strong>{{ name() || 'Pinned site' }}</strong>
+      <span>
+        {{ pin()?.lat }}, {{ pin()?.lng }}
+        @if (types().length) {
+          · {{ types().join(', ') }}
+        }
+      </span>
+    </span>
+  </div>
+} @else {
+  <form class="card" novalidate (submit)="start($event)">
+    <div class="map">
+      @if (hasMap) {
+        <app-site-map [pin]="pin()" (picked)="pick($event)" />
+      } @else {
+        <div class="map-empty">
+          <svg class="icon pin" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+            <circle cx="12" cy="9.5" r="2.5" />
+          </svg>
+          <p>
+            The satellite map appears here once a Google Maps key is set. Type the coordinates for
+            now.
+          </p>
+        </div>
+      }
+    </div>
+
+    <div class="fields">
+      <div class="field field--wide">
+        <label [for]="message().id + '-name'">Site name</label>
+        <input
+          [id]="message().id + '-name'"
+          autocomplete="off"
+          placeholder="Optional, e.g. New Cairo, 5th Settlement"
+          [value]="name()"
+          (input)="name.set(value($event))"
+        />
+      </div>
+      <div class="field">
+        <label [for]="message().id + '-lat'">Latitude</label>
+        <input
+          [id]="message().id + '-lat'"
+          inputmode="decimal"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="lat()"
+          (input)="lat.set(value($event))"
+          [attr.aria-invalid]="tried() && !pin()"
+          [attr.aria-describedby]="message().id + '-err'"
+        />
+      </div>
+      <div class="field">
+        <label [for]="message().id + '-lng'">Longitude</label>
+        <input
+          [id]="message().id + '-lng'"
+          inputmode="decimal"
+          autocomplete="off"
+          spellcheck="false"
+          [value]="lng()"
+          (input)="lng.set(value($event))"
+          [attr.aria-invalid]="tried() && !pin()"
+          [attr.aria-describedby]="message().id + '-err'"
+        />
+      </div>
+      <p [id]="message().id + '-err'" class="error" role="alert">
+        @if (tried() && !pin()) {
+          Add a latitude (−90 to 90) and a longitude (−180 to 180), or drop the pin.
+        }
+      </p>
+    </div>
+
+    <div class="types">
+      <label [for]="message().id + '-type'">Business types <span>optional</span></label>
+      <div class="type-row">
+        @for (t of types(); track t) {
+          <span class="chip">
+            {{ t }}
+            <button type="button" [attr.aria-label]="'Remove ' + t" (click)="removeType(t)">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 7l10 10M17 7L7 17" />
+              </svg>
+            </button>
+          </span>
+        }
+        <input
+          [id]="message().id + '-type'"
+          placeholder="Type one, press Enter"
+          autocomplete="off"
+          [value]="typeDraft()"
+          (input)="typeDraft.set(value($event))"
+          (keydown.enter)="addType($event)"
+        />
+      </div>
+    </div>
+
+    <div class="actions">
+      <p class="note">The research also suggests business types of its own.</p>
+      <button type="submit" class="btn btn--primary btn--lg" [disabled]="store.starting()">
+        {{ store.starting() ? 'Starting…' : 'Start research' }}
+      </button>
+    </div>
+  </form>
+}

@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { environment } from '../environments/environment';
+import { ChatView } from './research/chat-view';
 import { ResearchStore } from './research/research.store';
-import { RunView } from './research/run-view';
 import { SidePanel } from './research/side-panel';
-import { StartView } from './research/start-view';
 import { Avatar } from './ui/avatar';
 
-/** E2: the app shell. Studies on the left, the chat in the middle, Sources and Documents on the right. */
+/** E2: the shell. Floating glass sidebar, the chat, and the Sources/Documents inspector. */
 @Component({
   selector: 'app-root',
-  imports: [Avatar, StartView, RunView, SidePanel],
+  imports: [Avatar, ChatView, SidePanel],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -28,16 +28,17 @@ import { ResearchStore } from './research.store';
       max-width: 28ch;
       min-height: var(--control-sm);
       padding: 0 var(--space-3);
-      border: 1px solid var(--border);
+      border: 0;
       border-radius: var(--radius-full);
-      background: var(--surface-1);
+      background: var(--bg);
+      box-shadow: inset 0 0 0 1px var(--border);
       color: var(--text-muted);
       font-size: var(--text-xs);
       font-weight: var(--weight-medium);
-      transition: border-color var(--dur-instant) var(--ease-out);
+      transition: box-shadow var(--dur-instant) var(--ease-out);
     }
     button[aria-pressed='true'] {
-      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
       background: var(--accent-bg);
       color: var(--accent-text);
     }
@@ -57,7 +58,7 @@ import { ResearchStore } from './research.store';
     }
     @media (hover: hover) and (pointer: fine) {
       button:hover {
-        border-color: var(--border-strong);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
       }
     }
   `,

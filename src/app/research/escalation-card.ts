@@ -1,45 +1,28 @@
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  ElementRef,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { Avatar } from '../ui/avatar';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { AGENTS, formatValue } from './research.model';
 import { ResearchStore } from './research.store';
 import { SourceButton } from './source-button';
 
-/** E6: the expert's question. Answering resumes the run. */
+/** E6 as a chat message: the expert's question with one-tap answers. Answering resumes the run. */
 @Component({
   selector: 'app-escalation-card',
-  imports: [Avatar, SourceButton],
+  imports: [SourceButton],
   templateUrl: './escalation-card.html',
   styleUrl: './escalation-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EscalationCard {
+  readonly escalationId = input.required<string>();
   protected readonly store = inject(ResearchStore);
-  protected readonly e = computed(() => this.store.escalation());
-  protected readonly agentLabel = computed(
-    () => AGENTS.find((a) => a.agent === this.e()?.agent)?.label ?? this.e()?.agent,
-  );
-  protected readonly draft = signal('');
   protected readonly format = formatValue;
-  private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
-  constructor() {
-    // Move focus to the question so keyboard and screen-reader users land on it.
-    afterNextRender(() => this.heading()?.nativeElement.focus());
-  }
-
-  protected send(e: Event) {
-    e.preventDefault();
-    this.store.answer(this.draft());
-  }
-
-  protected value = (e: Event) => (e.target as HTMLInputElement).value;
+  /** The open question, or null once it has been answered. */
+  protected readonly q = computed(() => {
+    const e = this.store.escalation();
+    return e?.escalation_id === this.escalationId() ? e : null;
+  });
+  protected readonly answer = computed(() => this.store.answers()[this.escalationId()]);
+  protected readonly agentLabel = computed(
+    () => AGENTS.find((a) => a.agent === this.q()?.agent)?.label ?? this.q()?.agent,
+  );
 }

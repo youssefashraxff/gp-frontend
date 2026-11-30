@@ -68,3 +68,25 @@ export const formatValue = (fact: Fact) =>
   }`;
 
 export type { AgentOutput, Fact };
+
+/** A site the user is placing: name and coordinates, null until known. */
+export interface SiteDraft {
+  name: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+/**
+ * One chat message. Assistant messages carry a `kind`: the component the chat draws for it.
+ * Live data (agents, findings) is read from the store, so messages stay small.
+ */
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  kind?: 'text' | 'site' | 'run' | 'question' | 'findings' | 'report' | 'recommendations';
+  site?: SiteDraft;
+  locked?: boolean;
+  escalationId?: string;
+  field?: AgentField;
+}

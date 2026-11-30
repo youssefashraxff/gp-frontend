@@ -1,32 +1,43 @@
-// GP design tokens. Components use only these, never raw hex, px or ms.
-// Direction: black, white and warm greys; one orange accent for small "live / needs you" details.
+// GP design tokens: "Research Island" (docs/design/direction.md).
+// Components use only these, never raw hex, px or ms.
 :root {
   color-scheme: light;
 
-  // Neutrals (warm grey)
-  --bg: #ffffff;
-  --surface-1: #f5f5f3;
-  --surface-2: #ededea;
-  --border: #e4e4e0;
-  --border-strong: #8e8d88; // 3.3:1 on white: inputs and controls
-  --text: #141413;
-  --text-muted: #5e5d59; // 6.6:1
-  --text-subtle: #6f6e6a; // 5.1:1
-  --focus-ring: #141413;
+  // Neutrals (Apple greys)
+  --bg: #f5f5f7; // canvas
+  --surface-1: #ffffff; // content
+  --surface-2: #e8e8ed; // fills, user bubble
+  --surface-3: #dcdce1; // hover on fills
+  --surface-ink: #1d1d1f; // the Island: the only dark surface
+  --border: rgb(0 0 0 / 0.08);
+  --border-strong: #86868b; // 3.6:1, inputs and marks
+  --text: #1d1d1f;
+  --text-muted: #6e6e73; // 4.7:1 on canvas
+  --text-on-ink: #f5f5f7;
+  --text-on-ink-muted: #a1a1a6; // 6.5:1 on ink
+  --line-on-ink: rgb(255 255 255 / 0.1);
+  --track-on-ink: rgb(255 255 255 / 0.18);
+  --focus-ring: #1d1d1f;
 
-  // Primary = ink. Actions, selection.
-  --primary: #141413;
-  --primary-hover: #2e2e2c;
+  // Primary = ink
+  --primary: #1d1d1f;
+  --primary-hover: #3a3a3c;
   --on-primary: #ffffff;
 
-  // Accent = orange. Only: live dot, "needs you", the open question, the active source.
-  --accent: #e8590c; // 3.6:1, marks only
-  --accent-text: #c2410c; // 5.2:1, text
-  --accent-bg: #fdf1ea;
+  // Accent = orange. Only: live, needs you, selected source.
+  --accent: #e8590c;
+  --accent-rgb: 232 89 12; // same colour, for rgb(var(--accent-rgb) / alpha)
+  --accent-text: #c2410c;
+  --accent-bg: #fff4ec;
+  --accent-on-ink: #ff8a3d; // 7.2:1 on the Island
 
-  // Semantics
   --danger: #b42318;
   --danger-bg: #fdecea;
+
+  // Glass (chrome only)
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.9);
+  --glass-blur: blur(24px) saturate(180%);
 
   // Spacing (4px base)
   --space-1: 4px;
@@ -39,6 +50,7 @@
   --space-10: 40px;
   --space-12: 48px;
   --space-16: 64px;
+  --space-20: 80px;
 
   // Sizing
   --control-sm: 32px;
@@ -46,39 +58,52 @@
   --control-lg: 48px;
   --icon-sm: 16px;
   --icon-md: 20px;
-  --sidebar-w: 264px;
-  --panel-w: 340px;
-  --measure: 720px;
+  --avatar-sm: 28px; // the assistant beside its messages
+  --sidebar-w: 272px;
+  --panel-w: 344px;
+  --measure: 760px;
 
   // Radius
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-full: 9999px;
 
   // Elevation
-  --shadow-rgb: 20 20 19;
+  --shadow-rgb: 29 29 31;
   --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
-  --shadow-2: 0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 1px 3px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-2: 0 2px 6px rgb(var(--shadow-rgb) / 0.04), 0 12px 32px rgb(var(--shadow-rgb) / 0.08);
+  --shadow-3: 0 8px 24px rgb(var(--shadow-rgb) / 0.12), 0 24px 60px rgb(var(--shadow-rgb) / 0.16);
 
-  // Type (scale 1.2)
-  --font-sans: 'General Sans', 'Noto Sans Arabic', system-ui, sans-serif;
-  --font-display: 'Zodiak', Georgia, serif;
+  // Type: SF Pro on Apple devices, Inter elsewhere
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Noto Sans Arabic', system-ui,
+    sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Noto Sans Arabic', system-ui,
+    sans-serif;
   --text-xs: 0.75rem; // 12
-  --text-sm: 0.875rem; // 14
-  --text-md: 1rem; // 16
-  --text-lg: 1.25rem; // 20
-  --text-xl: 1.5rem; // 24
-  --text-2xl: 2.25rem; // 36
-  --text-3xl: 3rem; // 48
+  --text-sm: 0.8125rem; // 13
+  --text-md: 0.9375rem; // 15
+  --text-lg: 1.0625rem; // 17
+  --text-xl: 1.375rem; // 22
+  --text-2xl: 1.75rem; // 28
+  --text-3xl: 2.5rem; // 40
+  --text-4xl: 3.5rem; // 56
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
+  --track-display: -0.035em;
+  --track-title: -0.02em;
 
   // Motion
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  // Critically damped spring (response ~0.4s), sampled for CSS linear()
+  --ease-spring: linear(0, 0.16 4%, 0.45 10%, 0.7 17%, 0.86 25%, 0.94 33%, 0.98 43%, 0.995 55%, 1);
   --dur-instant: 100ms;
   --dur-fast: 150ms;
   --dur-base: 200ms;
-  --dur-pulse: 1400ms; // the "working" dot
+  --dur-spring: 450ms;
+  --dur-pulse: 1400ms;
 }

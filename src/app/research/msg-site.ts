@@ -1,18 +1,27 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { environment } from '../../environments/environment';
-import { Avatar } from '../ui/avatar';
+import { Message } from './research.model';
 import { ResearchStore } from './research.store';
 import { SiteMap } from './site-map';
 
-/** E3: the start screen. Drop a pin (or type coordinates), add optional business types, start. */
+/** E3 as a chat message: the map, the pin, optional business types, and Start. */
 @Component({
-  selector: 'app-start-view',
-  imports: [Avatar, SiteMap],
-  templateUrl: './start-view.html',
-  styleUrl: './start-view.scss',
+  selector: 'app-msg-site',
+  imports: [SiteMap],
+  templateUrl: './msg-site.html',
+  styleUrl: './msg-site.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StartView {
+export class MsgSite implements OnInit {
+  readonly message = input.required<Message>();
   protected readonly store = inject(ResearchStore);
   protected readonly hasMap = !!environment.googleMapsApiKey;
 
@@ -34,6 +43,13 @@ export class StartView {
     return ok ? { lat, lng } : null;
   });
 
+  ngOnInit() {
+    const s = this.message().site;
+    this.name.set(s?.name ?? '');
+    this.lat.set(s?.lat?.toString() ?? '');
+    this.lng.set(s?.lng?.toString() ?? '');
+  }
+
   protected pick(p: google.maps.LatLngLiteral) {
     this.lat.set(p.lat.toFixed(5));
     this.lng.set(p.lng.toFixed(5));
@@ -52,15 +68,12 @@ export class StartView {
     this.types.update((ts) => ts.filter((x) => x !== t));
   }
 
-  protected submit(e: Event) {
+  protected start(e: Event) {
     e.preventDefault();
     this.tried.set(true);
     const pin = this.pin();
     if (!pin) return;
-    this.store.start({
-      site: { ...pin, ...(this.name().trim() ? { name: this.name().trim() } : {}) },
-      business_types: this.types(),
-    });
+    this.store.start(this.message().id, { name: this.name().trim(), ...pin }, this.types());
   }
 
   protected value = (e: Event) => (e.target as HTMLInputElement).value;

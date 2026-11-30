@@ -1,7 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { Subscription } from 'rxjs';
 import type { Concept } from '../shared/schemas/concept.schema';
-import type { ConceptInput } from '../shared/schemas/concept_input.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
 import type { PhaseStatus, ProgressEvent } from '../shared/schemas/progress_event.schema';
 import type {
@@ -9,6 +8,7 @@ import type {
   SupervisorReview,
 } from '../shared/schemas/research_output.schema';
 import { ConceptApi } from './concept-api';
+import { findPlace } from './places';
 import {
   AgentField,
   AgentOutput,
@@ -17,33 +17,50 @@ import {
   applyProgress,
   DEPENDENTS,
   initialAgentStates,
+  Message,
+  SiteDraft,
   SourcedFact,
 } from './research.model';
 
-/** State of the one study on screen. Signals only; components read, the store talks to the API. */
+let nextId = 0;
+
+/**
+ * The conversation and the study behind it. Components read signals; only the store talks to
+ * the API. Every assistant reply is a message kind the chat knows how to draw (generative UI
+ * from a fixed set of components).
+ */
 @Injectable({ providedIn: 'root' })
 export class ResearchStore {
   private readonly api = inject(ConceptApi);
   private sub?: Subscription;
 
+  readonly messages = signal<Message[]>([]);
   readonly concept = signal<Concept | null>(null);
   readonly starting = signal(false);
   readonly phaseStatus = signal<PhaseStatus | null>(null);
   readonly lastEvent = signal<ProgressEvent | null>(null);
   readonly agents = signal<AgentStates>(initialAgentStates());
   readonly escalation = signal<Escalation | null>(null);
+  readonly answers = signal<Record<string, string>>({});
   readonly answering = signal(false);
   readonly fields = signal<Record<string, unknown> | null>(null);
   readonly rerunning = signal<AgentField[]>([]);
+  readonly chosenType = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly selectedSource = signal<SourcedFact | null>(null);
 
   readonly running = computed(() => {
     const s = this.phaseStatus();
-    return s === 'queued' || s === 'running';
+    return s === 'queued' || s === 'running' || this.rerunning().length > 0;
   });
+  readonly doneCount = computed(
+    () =>
+      AGENTS.filter(
+        (a) => this.agents()[a.agent].state === 'done' && !this.rerunning().includes(a.field),
+      ).length,
+  );
 
-  /** Every fact on the cards, in card order: the Sources tab. */
+  /** Every fact in the findings, in agent order: the Sources tab. */
   readonly sources = computed<SourcedFact[]>(() =>
     AGENTS.flatMap((a) =>
       (this.output(a.field)?.facts ?? []).map((fact) => ({ fact, from: a.label })),
@@ -63,32 +80,82 @@ export class ResearchStore {
   recommended = () =>
     (this.fields()?.['recommended_business_types'] as RecommendedBusinessType[] | undefined) ?? [];
 
-  start(input: ConceptInput) {
-    this.reset();
-    this.starting.set(true);
-    this.api.start(input).subscribe({
-      next: (concept) => {
-        this.starting.set(false);
-        this.concept.set(concept);
-        this.phaseStatus.set('queued');
-        this.listen(concept.concept_id);
-      },
-      error: () => {
-        this.starting.set(false);
-        this.error.set('The research could not start. Check the connection and try again.');
-      },
+  /** The composer. What a message means depends on where the conversation is. */
+  send(raw: string) {
+    const text = raw.trim();
+    if (!text) return;
+    if (this.escalation()) return this.answer(text);
+    this.add({ role: 'user', text });
+    if (!this.concept()) {
+      const place = findPlace(text);
+      return place
+        ? this.reply(
+            'Here’s the site. Move the pin if it’s off, add business types if you like, then start.',
+            { kind: 'site', site: place },
+          )
+        : this.reply(
+            'I couldn’t place that. Drop the pin on the map, or paste coordinates like 30.0074, 31.4913.',
+            { kind: 'site', site: { name: text, lat: null, lng: null } },
+          );
+    }
+    if (this.running())
+      return this.reply('The research is still running. The findings will appear here.');
+    this.reply(
+      'I can’t answer free questions about the results yet. Open a finding to read or edit it.',
+    );
+  }
+
+  /** The pin button: opens a site card without typing. */
+  pinOnMap() {
+    if (this.concept()) return;
+    this.reply('Drop the pin on the site.', {
+      kind: 'site',
+      site: { name: '', lat: null, lng: null },
     });
+  }
+
+  start(messageId: string, site: SiteDraft, businessTypes: string[]) {
+    if (site.lat === null || site.lng === null) return;
+    this.setLocked(messageId, true);
+    this.starting.set(true);
+    this.error.set(null);
+    this.api
+      .start({
+        site: { lat: site.lat, lng: site.lng, ...(site.name ? { name: site.name } : {}) },
+        business_types: businessTypes,
+      })
+      .subscribe({
+        next: (concept) => {
+          this.starting.set(false);
+          this.concept.set(concept);
+          this.phaseStatus.set('queued');
+          this.reply(
+            'On it. Six agents are researching the site. I’ll ask you if the data isn’t enough.',
+            { kind: 'run' },
+          );
+          this.listen(concept.concept_id);
+        },
+        error: () => {
+          this.starting.set(false);
+          this.setLocked(messageId, false);
+          this.error.set('The research could not start. Check the connection and try again.');
+        },
+      });
   }
 
   answer(text: string) {
     const c = this.concept();
     const e = this.escalation();
-    if (!c || !e || !text.trim()) return;
+    const value = text.trim();
+    if (!c || !e || !value) return;
+    this.add({ role: 'user', text: value });
     this.answering.set(true);
-    this.api.answer(c.concept_id, e.escalation_id, text.trim()).subscribe({
+    this.api.answer(c.concept_id, e.escalation_id, value).subscribe({
       next: () => {
         this.answering.set(false);
+        this.answers.update((a) => ({ ...a, [e.escalation_id]: value }));
         this.escalation.set(null);
+        this.reply('Thanks. Continuing with your answer.');
       },
       error: () => {
         this.answering.set(false);
@@ -97,11 +164,24 @@ export class ResearchStore {
     });
   }
 
+  openReport(field: AgentField) {
+    this.reply('', { kind: 'report', field });
+  }
+
   edit(field: AgentField, summary: string) {
     const c = this.concept();
     const current = this.output(field);
     if (!c || !current) return;
-    this.rerunning.set(DEPENDENTS[field]);
+    const label = AGENTS.find((a) => a.field === field)?.label;
+    this.add({ role: 'user', text: `Change ${label}: “${summary}”` });
+    const deps = DEPENDENTS[field];
+    this.rerunning.set(deps);
+    const names = AGENTS.filter((a) => deps.includes(a.field)).map((a) => a.label);
+    this.reply(
+      names.length
+        ? `Saved. Rerunning ${names.join(', ')}, which depend on ${label}.`
+        : `Saved. Nothing else depends on ${label}.`,
+    );
     this.api.editField(c.concept_id, field, { ...current, summary }).subscribe({
       error: () => {
         this.rerunning.set([]);
@@ -110,17 +190,39 @@ export class ResearchStore {
     });
   }
 
+  choose(type: string) {
+    this.chosenType.set(type);
+    this.add({ role: 'user', text: `Go with ${type}.` });
+    // shortcut: no route stores the choice yet (research_result.chosen_business_type); kept in the UI.
+    this.reply(`Noted: ${type}. Brand & design will start from it once Phase 2 is built.`);
+  }
+
   reset() {
     this.sub?.unsubscribe();
+    this.messages.set([]);
     this.concept.set(null);
     this.phaseStatus.set(null);
     this.lastEvent.set(null);
     this.agents.set(initialAgentStates());
     this.escalation.set(null);
+    this.answers.set({});
     this.fields.set(null);
     this.rerunning.set([]);
+    this.chosenType.set(null);
     this.error.set(null);
     this.selectedSource.set(null);
+  }
+
+  private add(m: Partial<Message>) {
+    this.messages.update((ms) => [...ms, { text: '', ...m, id: `m${++nextId}` } as Message]);
+  }
+
+  private reply(text: string, extra: Partial<Message> = {}) {
+    this.add({ role: 'assistant', kind: 'text', text, ...extra });
+  }
+
+  private setLocked(messageId: string, locked: boolean) {
+    this.messages.update((ms) => ms.map((m) => (m.id === messageId ? { ...m, locked } : m)));
   }
 
   private listen(conceptId: string) {
@@ -138,17 +240,28 @@ export class ResearchStore {
     const c = this.concept();
     if (!c) return;
     if (event.progress_status === 'waiting_for_expert' && event.escalation_id) {
-      this.api
-        .escalation(c.concept_id, event.escalation_id)
-        .subscribe((e) => this.escalation.set(e));
+      this.api.escalation(c.concept_id, event.escalation_id).subscribe((e) => {
+        this.escalation.set(e);
+        this.reply('', { kind: 'question', escalationId: e.escalation_id });
+      });
     }
     if (event.progress_status === 'done') {
+      const firstTime = !this.fields();
+      const rerun = this.rerunning().length > 0;
       this.api.research(c.concept_id).subscribe({
         next: (r) => {
           this.fields.set(
             Object.fromEntries(Object.entries(r.fields).map(([k, f]) => [k, f.value])),
           );
           this.rerunning.set([]);
+          if (firstTime) {
+            this.reply('Done. Here’s what the agents found. Every number links to its source.', {
+              kind: 'findings',
+            });
+            this.reply('', { kind: 'recommendations' });
+          } else if (rerun) {
+            this.reply('Updated. The findings above now use your change.');
+          }
         },
         error: () => this.error.set('The results could not be loaded. Reload to try again.'),
       });

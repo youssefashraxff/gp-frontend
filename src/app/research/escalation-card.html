@@ -1,14 +1,9 @@
-@if (e(); as q) {
+@if (q(); as q) {
   <section class="question" aria-labelledby="q-title" [attr.aria-busy]="store.answering()">
-    <header>
-      <app-avatar state="listening" [size]="40" label="The assistant is waiting for you" />
-      <div>
-        <p class="who">{{ agentLabel() }} needs your answer</p>
-        <p class="meta">The research continues as soon as you reply.</p>
-      </div>
-    </header>
-
-    <h2 id="q-title" #heading tabindex="-1">{{ q.question }}</h2>
+    <p class="who">
+      <span class="dot" aria-hidden="true"></span>{{ agentLabel() }} needs your answer
+    </p>
+    <h2 id="q-title">{{ q.question }}</h2>
     @if (q.reason) {
       <p class="reason">{{ q.reason }}</p>
     }
@@ -17,8 +12,8 @@
       <ul class="context" aria-label="What the agent found">
         @for (f of q.context; track $index) {
           <li>
-            <span
-              ><strong>{{ f.label }}:</strong> {{ format(f) }}</span
+            <span class="claim"
+              ><span class="label">{{ f.label }}</span> {{ format(f) }}</span
             >
             <app-source-button [fact]="f" from="Question" />
           </li>
@@ -39,27 +34,18 @@
         </button>
       }
     </div>
-
     @if (q.allow_free_text) {
-      <form class="free" (submit)="send($event)">
-        <label for="q-free">Or answer in your own words</label>
-        <div class="free-row">
-          <input
-            id="q-free"
-            autocomplete="off"
-            [value]="draft()"
-            (input)="draft.set(value($event))"
-            [disabled]="store.answering()"
-          />
-          <button type="submit" class="btn" [disabled]="!draft().trim() || store.answering()">
-            {{ store.answering() ? 'Sending…' : 'Send answer' }}
-          </button>
-        </div>
-      </form>
+      <p class="hint">Or type your own answer below.</p>
     }
-
     @if (q.scorer_score !== undefined) {
-      <p class="score">Asked because the escalation score was {{ q.scorer_score.toFixed(2) }}.</p>
+      <p class="hint">Asked because the escalation score was {{ q.scorer_score.toFixed(2) }}.</p>
     }
   </section>
+} @else if (answer()) {
+  <p class="answered">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+    You answered: {{ answer() }}
+  </p>
 }

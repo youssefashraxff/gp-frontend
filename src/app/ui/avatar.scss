@@ -1,0 +1,46 @@
+:host {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+
+.face {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+// Contact shadow on the floor, and a soft orange glow while the agents work.
+:host::before,
+:host::after {
+  content: '';
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  border-radius: var(--radius-full);
+  pointer-events: none;
+}
+
+:host::before {
+  bottom: -6%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgb(var(--shadow-rgb) / 0.35), transparent);
+  filter: blur(2px);
+}
+
+:host::after {
+  top: 20%;
+  bottom: 0;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.35), transparent);
+  filter: blur(calc(var(--size) / 8));
+  opacity: 0;
+  transition: opacity var(--dur-spring) var(--ease-out);
+}
+
+:host([data-state='working'])::after,
+:host([data-state='listening'])::after {
+  opacity: 1;
+}

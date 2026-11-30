@@ -1,0 +1,50 @@
+<div class="bento">
+  @for (w of widgets(); track w.field) {
+    <article
+      class="widget"
+      [attr.data-field]="w.field"
+      [attr.aria-busy]="w.rerunning"
+      [attr.aria-labelledby]="'w-' + w.field"
+    >
+      <header>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons[w.field]" />
+        </svg>
+        <h3 [id]="'w-' + w.field">{{ w.label }}</h3>
+        @if (w.rerunning) {
+          <span class="updating" role="status">Updating…</span>
+        }
+      </header>
+
+      @if (w.hero; as h) {
+        <p class="hero">
+          <span class="num"
+            >{{ h.value }}
+            @if (h.unit) {
+              <small>{{ h.unit }}</small>
+            }
+          </span>
+          <span class="num-label">{{ h.label }}</span>
+        </p>
+      }
+      <p class="summary">{{ w.summary }}</p>
+
+      <footer>
+        <span class="sources">
+          @for (f of w.sources; track $index) {
+            <app-source-button [fact]="f" [from]="w.label" />
+          }
+        </span>
+        <button
+          type="button"
+          class="open"
+          [attr.aria-label]="'Open the full ' + w.label + ' report, ' + w.count + ' facts'"
+          (click)="store.openReport(w.field)"
+        >
+          {{ w.count }} {{ w.count === 1 ? 'fact' : 'facts' }}
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      </footer>
+    </article>
+  }
+</div>

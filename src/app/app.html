@@ -1,43 +1,59 @@
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#composer">Skip to the message box</a>
 
 <div class="shell">
-  <nav class="side" aria-label="Studies">
+  <nav class="side glass" aria-label="Studies">
     <div class="brand">
-      <app-avatar state="idle" [size]="28" label="" />
+      <app-avatar state="idle" [size]="28" />
       <span>Concept</span>
     </div>
 
     <button type="button" class="btn new" (click)="store.reset()">
       <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      New site study
+      New research
     </button>
 
     @if (store.concept(); as c) {
-      <div class="studies">
-        <p class="label">Current study</p>
-        <a href="#main" class="study" aria-current="page">
+      <div class="group">
+        <p class="label">Today</p>
+        <a href="#composer" class="study" aria-current="page">
           <span class="study-name">{{ c.input.site.name || 'Pinned site' }}</span>
-          @if (store.phaseStatus() === 'waiting_for_expert') {
-            <span class="dot" aria-label="Needs your answer"></span>
+          @if (store.escalation()) {
+            <span class="dot" role="img" aria-label="Needs your answer"></span>
+          } @else if (store.running()) {
+            <span class="live" role="img" aria-label="Running"></span>
           }
         </a>
       </div>
     }
 
-    @if (demo) {
-      <p class="demo">Demo data. No backend is connected.</p>
-    }
+    <p class="foot">
+      @if (demo) {
+        Demo data · no backend connected
+      } @else {
+        Phase 1 · Research
+      }
+    </p>
   </nav>
 
-  <main id="main" class="main" tabindex="-1">
-    @if (store.concept()) {
-      <app-run-view />
-    } @else {
-      <app-start-view />
-    }
+  <main class="main">
+    <app-chat-view />
   </main>
 
-  <aside class="panel" aria-label="Sources and documents">
+  <aside
+    class="panel glass"
+    aria-label="Sources and documents"
+    [class.open]="!!store.selectedSource()"
+  >
+    <button
+      type="button"
+      class="close btn btn--plain"
+      aria-label="Close sources"
+      (click)="store.selectedSource.set(null)"
+    >
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 7l10 10M17 7L7 17" />
+      </svg>
+    </button>
     <app-side-panel />
   </aside>
 </div>
