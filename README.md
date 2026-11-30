@@ -13,6 +13,14 @@ npm ci
 npm start            # http://localhost:4200
 ```
 
+By default the app runs on built-in demo data (`useMock: true` in
+`src/environments/environment.ts`), so no backend is needed. Set it to `false` to talk to
+`gp-backend` on `apiUrl` / `wsUrl`.
+
+**Map:** copy `src/environments/environment.ts` to `environment.local.ts` (git-ignored), put
+your restricted Google Maps key in `googleMapsApiKey`, and run `npm start -- -c local`.
+Without a key the map is hidden and you type the coordinates.
+
 Already cloned without submodules? `git submodule update --init`.
 After every pull: `git submodule update` (keeps `schemas/` on the pinned commit).
 

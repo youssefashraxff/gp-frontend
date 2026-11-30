@@ -1,0 +1,65 @@
+@if (e(); as q) {
+  <section class="question" aria-labelledby="q-title" [attr.aria-busy]="store.answering()">
+    <header>
+      <app-avatar state="listening" [size]="40" label="The assistant is waiting for you" />
+      <div>
+        <p class="who">{{ agentLabel() }} needs your answer</p>
+        <p class="meta">The research continues as soon as you reply.</p>
+      </div>
+    </header>
+
+    <h2 id="q-title" #heading tabindex="-1">{{ q.question }}</h2>
+    @if (q.reason) {
+      <p class="reason">{{ q.reason }}</p>
+    }
+
+    @if (q.context.length) {
+      <ul class="context" aria-label="What the agent found">
+        @for (f of q.context; track $index) {
+          <li>
+            <span
+              ><strong>{{ f.label }}:</strong> {{ format(f) }}</span
+            >
+            <app-source-button [fact]="f" from="Question" />
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="choices">
+      @for (c of q.choices; track c; let first = $first) {
+        <button
+          type="button"
+          class="btn btn--lg"
+          [class.btn--primary]="first"
+          [disabled]="store.answering()"
+          (click)="store.answer(c)"
+        >
+          {{ c }}
+        </button>
+      }
+    </div>
+
+    @if (q.allow_free_text) {
+      <form class="free" (submit)="send($event)">
+        <label for="q-free">Or answer in your own words</label>
+        <div class="free-row">
+          <input
+            id="q-free"
+            autocomplete="off"
+            [value]="draft()"
+            (input)="draft.set(value($event))"
+            [disabled]="store.answering()"
+          />
+          <button type="submit" class="btn" [disabled]="!draft().trim() || store.answering()">
+            {{ store.answering() ? 'Sending…' : 'Send answer' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (q.scorer_score !== undefined) {
+      <p class="score">Asked because the escalation score was {{ q.scorer_score.toFixed(2) }}.</p>
+    }
+  </section>
+}

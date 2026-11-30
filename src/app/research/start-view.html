@@ -1,0 +1,105 @@
+<section class="start" aria-labelledby="start-title">
+  <header class="intro">
+    <app-avatar state="idle" [size]="88" />
+    <h1 id="start-title">Which site are we studying?</h1>
+    <p>
+      Drop a pin on the site. Six research agents study it, and ask you when the data isn’t enough.
+    </p>
+  </header>
+
+  <form class="composer" novalidate (submit)="submit($event)">
+    @if (hasMap) {
+      <div class="map">
+        <app-site-map [pin]="pin()" (picked)="pick($event)" />
+      </div>
+    }
+
+    <fieldset class="site">
+      <legend class="sr-only">Site location</legend>
+      <div class="field field--wide">
+        <label for="site-name">Site name <span class="hint">optional</span></label>
+        <input
+          id="site-name"
+          autocomplete="off"
+          placeholder="e.g. New Cairo, 5th Settlement"
+          [value]="name()"
+          (input)="name.set(value($event))"
+        />
+      </div>
+      <div class="field">
+        <label for="site-lat">Latitude</label>
+        <input
+          id="site-lat"
+          inputmode="decimal"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="30.00740"
+          [value]="lat()"
+          (input)="lat.set(value($event))"
+          [attr.aria-invalid]="tried() && !pin()"
+          aria-describedby="site-error"
+        />
+      </div>
+      <div class="field">
+        <label for="site-lng">Longitude</label>
+        <input
+          id="site-lng"
+          inputmode="decimal"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="31.49130"
+          [value]="lng()"
+          (input)="lng.set(value($event))"
+          [attr.aria-invalid]="tried() && !pin()"
+          aria-describedby="site-error"
+        />
+      </div>
+      <p id="site-error" class="error" [class.sr-only]="!(tried() && !pin())" role="alert">
+        @if (tried() && !pin()) {
+          {{ hasMap ? 'Drop a pin on the map, or enter' : 'Enter' }} a latitude (−90 to 90) and a
+          longitude (−180 to 180).
+        }
+      </p>
+    </fieldset>
+
+    <div class="types">
+      <label for="type-input">Business types <span class="hint">optional</span></label>
+      <div class="type-row">
+        @for (t of types(); track t) {
+          <span class="chip">
+            {{ t }}
+            <button
+              type="button"
+              class="chip-x"
+              [attr.aria-label]="'Remove ' + t"
+              (click)="removeType(t)"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </span>
+        }
+        <input
+          id="type-input"
+          class="type-input"
+          placeholder="Type one and press Enter"
+          autocomplete="off"
+          [value]="typeDraft()"
+          (input)="typeDraft.set(value($event))"
+          (keydown.enter)="addType($event)"
+        />
+      </div>
+      <p class="hint">The research also suggests business types of its own.</p>
+    </div>
+
+    <div class="actions">
+      @if (store.error(); as err) {
+        <p class="error" role="alert">{{ err }}</p>
+      }
+      <button class="btn btn--primary btn--lg" type="submit" [disabled]="store.starting()">
+        {{ store.starting() ? 'Starting…' : 'Start research' }}
+      </button>
+    </div>
+  </form>
+</section>

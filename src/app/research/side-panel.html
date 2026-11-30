@@ -1,0 +1,104 @@
+<div class="tabs" role="tablist" aria-label="Sources and documents">
+  <button
+    id="tab-sources"
+    role="tab"
+    type="button"
+    aria-controls="panel-sources"
+    [attr.aria-selected]="tab() === 'sources'"
+    [tabindex]="tab() === 'sources' ? 0 : -1"
+    (click)="tab.set('sources')"
+    (keydown)="keys($event)"
+  >
+    Sources <span class="count">{{ store.sources().length }}</span>
+  </button>
+  <button
+    id="tab-documents"
+    role="tab"
+    type="button"
+    aria-controls="panel-documents"
+    [attr.aria-selected]="tab() === 'documents'"
+    [tabindex]="tab() === 'documents' ? 0 : -1"
+    (click)="tab.set('documents')"
+    (keydown)="keys($event)"
+  >
+    Documents <span class="count">{{ docs().length }}</span>
+  </button>
+</div>
+
+@if (tab() === 'sources') {
+  <div id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="panel">
+    @if (sel(); as s) {
+      <article class="detail" aria-live="polite">
+        <p class="eyebrow">{{ s.from }} · {{ s.fact.evidence.fact_type }}</p>
+        <h2>{{ s.fact.evidence.source.title || s.fact.evidence.source.ref }}</h2>
+        <dl>
+          <div>
+            <dt>Claim</dt>
+            <dd>{{ s.fact.label }}: {{ format(s.fact) }}</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd class="ref">{{ s.fact.evidence.source.ref }}</dd>
+          </div>
+          <div>
+            <dt>Retrieved</dt>
+            <dd>{{ s.fact.evidence.retrieved_at.slice(0, 16).replace('T', ' ') }}</dd>
+          </div>
+        </dl>
+        @if (isUrl(s.fact.evidence.source.ref)) {
+          <a
+            class="btn btn--primary"
+            [href]="s.fact.evidence.source.ref"
+            target="_blank"
+            rel="noopener"
+          >
+            Open original
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 16L16 8M9 8h7v7" />
+            </svg>
+            <span class="sr-only">(opens in a new tab)</span>
+          </a>
+        }
+      </article>
+    }
+
+    @if (store.sources().length) {
+      <h3>All sources</h3>
+      <ul class="all">
+        @for (s of store.sources(); track $index) {
+          <li>
+            <span class="from">{{ s.from }}</span>
+            <app-source-button [fact]="s.fact" [from]="s.from" />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">
+        Sources appear here as the findings come in. Click one to see where a claim came from.
+      </p>
+    }
+  </div>
+} @else {
+  <div id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="panel">
+    @if (docs().length) {
+      <ul class="docs">
+        @for (d of docs(); track d.file) {
+          <li>
+            <a [href]="d.href" [download]="d.file">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 3h7l5 5v13H7z" />
+                <path d="M14 3v5h5" />
+              </svg>
+              <span>
+                <span class="doc-name">{{ d.name }}</span>
+                <span class="doc-meta">{{ d.meta }} · JSON</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">This study’s input and result documents appear here.</p>
+    }
+  </div>
+}
