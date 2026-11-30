@@ -7,83 +7,196 @@
   position: absolute;
   left: var(--space-4);
   top: calc(-1 * var(--space-16));
-  z-index: 3;
+  z-index: 5;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-full);
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--accent);
+  color: var(--on-accent);
 
   &:focus {
     top: var(--space-4);
   }
 }
 
+// ---------- Shell ----------
 .shell {
+  --left: var(--left-w);
+  --right: var(--right-w);
   display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--panel-w);
+  grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
   gap: var(--space-3);
   height: 100%;
   padding: var(--space-3);
+
+  &.rail {
+    --left: var(--sidebar-rail);
+  }
+
+  &.no-panel {
+    --right: 0px;
+  }
 }
 
 .side,
 .panel {
+  position: relative;
+  min-height: 0;
   border-radius: var(--radius-lg);
-  overflow-y: auto;
 }
 
+// ---------- Shared bits ----------
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  transition: background-color var(--dur-instant) var(--ease-out);
+
+  &[aria-pressed='true'] {
+    color: var(--accent-text);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover,
+  button.item:hover {
+    background: rgb(var(--shadow-rgb) / 0.06);
+  }
+}
+
+// ---------- Sidebar ----------
 .side {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-5) var(--space-3);
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-3);
 }
 
-.brand {
+.side-head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
+  min-height: var(--control-md);
+  padding-left: var(--space-2);
+}
+
+.brand {
+  flex: 1;
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--track-title);
 }
 
 .new {
-  justify-content: flex-start;
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.label {
-  margin: 0;
-  padding: 0 var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-}
-
-.study {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--control-md);
   padding: 0 var(--space-3);
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-callout);
+  font-weight: var(--weight-semibold);
+  box-shadow: 0 1px 2px rgb(var(--accent-rgb) / 0.3);
+  transition:
+    background-color var(--dur-instant) var(--ease-out),
+    transform var(--dur-instant) var(--ease-out);
+
+  &:active {
+    transform: scale(0.98);
+  }
 }
 
-.study-name {
+@media (hover: hover) and (pointer: fine) {
+  .new:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.section-title {
+  margin: 0 0 var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-md);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-callout);
+  text-align: left;
+  text-decoration: none;
+
+  .icon {
+    width: var(--icon-md);
+    height: var(--icon-md);
+    color: var(--text-muted);
+  }
+
+  &--on {
+    background: var(--accent-bg);
+    color: var(--accent-text);
+    font-weight: var(--weight-semibold);
+
+    .icon {
+      color: var(--accent);
+    }
+  }
+
+  &[aria-disabled='true'] {
+    color: var(--text-muted);
+  }
+}
+
+.item--study {
+  min-height: calc(var(--control-lg) + var(--space-1));
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+
+.item-text,
+.profile-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -91,17 +204,33 @@
   white-space: nowrap;
 }
 
-.dot,
-.live {
-  width: var(--space-2);
-  height: var(--space-2);
-  flex: none;
-  border-radius: var(--radius-full);
-  background: var(--accent);
+.item--study .item-name,
+.profile .item-name {
+  font-weight: var(--weight-semibold);
 }
 
-.live {
-  animation: breathe var(--dur-pulse) ease-in-out infinite;
+.item-meta {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.study-dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  margin: 0 var(--space-1);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--text-muted);
+
+  &[data-mode='live'] {
+    background: var(--accent);
+    animation: breathe var(--dur-pulse) ease-in-out infinite;
+  }
+
+  &[data-mode='needs'] {
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
 }
 
 @keyframes breathe {
@@ -110,76 +239,210 @@
   }
 }
 
-.foot {
-  margin: auto 0 0;
-  padding: 0 var(--space-3);
+.tag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
   color: var(--text-muted);
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
 }
 
-.close {
-  display: none;
-  float: right;
-  margin: var(--space-3) var(--space-3) 0 0;
+.count {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.studies-empty {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding: var(--space-3) var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  font-size: var(--text-callout);
+}
+
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: var(--control-md);
-  padding: 0;
+  height: var(--control-md);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: linear-gradient(135deg, var(--accent), var(--surface-ink));
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
 }
 
-.main {
+// Collapsed: an icon rail. (The same rules apply on narrow screens, below.)
+@mixin rail {
+  align-items: center;
+  padding-inline: var(--space-2);
+
+  .text,
+  .section-title {
+    display: none;
+  }
+
+  .side-head {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .new,
+  .item {
+    justify-content: center;
+    width: var(--control-md);
+    padding: 0;
+  }
+
+  .item--study {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .section {
+    align-items: center;
+  }
+
+  .profile {
+    padding-inline: 0;
+  }
+}
+
+.rail .side {
+  @include rail;
+}
+
+// ---------- Centre ----------
+.center {
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
 
-@media (max-width: 1180px) {
-  .shell {
-    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+// Title | Island | actions: the Island stays centred and never covers the title.
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--topbar-h);
+  padding: 0 var(--space-1) 0 var(--space-3);
+}
+
+.crumb {
+  min-width: 0;
+}
+
+.topbar > .icon-btn {
+  justify-self: end;
+}
+
+.crumb-title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.crumb-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+}
+
+// ---------- Inspector ----------
+.panel {
+  transition: opacity var(--dur-base) var(--ease-out);
+
+  app-side-panel {
+    height: 100%;
+    overflow-y: auto;
+    border-radius: inherit;
+  }
+}
+
+.no-panel .panel {
+  opacity: 0;
+  pointer-events: none;
+}
+
+// ---------- Narrow screens ----------
+@media (max-width: 1100px) {
+  .shell,
+  .shell.no-panel {
+    --right: 0px;
   }
 
-  // The inspector becomes a sheet that slides in when a source is opened.
+  // The inspector becomes a sheet over the chat.
   .panel {
     position: fixed;
     inset: var(--space-3) var(--space-3) var(--space-3) auto;
     z-index: 4;
-    width: min(var(--panel-w), calc(100% - var(--space-6)));
+    width: min(var(--right-w), calc(100% - var(--space-6)));
     background: var(--surface-1);
     box-shadow: var(--shadow-3);
-    transform: translateX(calc(100% + var(--space-6)));
-    visibility: hidden; // closed: out of the tab order too
     transition:
       transform var(--dur-spring) var(--ease-spring),
-      visibility 0s linear var(--dur-spring);
-
-    &.open {
-      transform: none;
-      visibility: visible;
-      transition-delay: 0s;
-    }
+      opacity var(--dur-base) var(--ease-out);
   }
 
-  .close {
-    display: inline-flex;
+  .no-panel .panel {
+    transform: translateX(calc(100% + var(--space-6)));
+  }
+
+  .panel app-resizer {
+    display: none;
   }
 }
 
-@media (max-width: 768px) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+@media (max-width: 760px) {
+  // While a study runs, the Island takes the title's place.
+  .topbar:has(.island) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .crumb {
+      display: none;
+    }
+  }
+
+  .shell,
+  .shell.rail {
+    --left: var(--sidebar-rail);
     padding: var(--space-2);
+    gap: var(--space-2);
   }
 
   .side {
-    flex-direction: row;
-    align-items: center;
-    padding: var(--space-2) var(--space-3);
+    @include rail;
   }
 
-  .new {
-    margin-left: auto;
-  }
-
-  .group,
-  .foot {
+  .side app-resizer,
+  .collapse {
     display: none;
   }
 }

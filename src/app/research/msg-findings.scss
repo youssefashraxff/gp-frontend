@@ -88,7 +88,7 @@ header {
 
 .num {
   font-family: var(--font-display);
-  font-size: var(--text-4xl);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-semibold);
   line-height: 1;
   letter-spacing: var(--track-display);
@@ -98,7 +98,7 @@ header {
 .num small {
   margin-left: var(--space-1);
   color: var(--text-muted);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   letter-spacing: 0;
 }
 
@@ -111,10 +111,9 @@ header {
 .summary {
   flex: 1;
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-medium);
-  line-height: 1.35;
-  letter-spacing: -0.015em;
+  line-height: var(--leading-body);
   text-wrap: pretty;
 }
 

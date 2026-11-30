@@ -24,8 +24,8 @@ any UI code. Tokens live in `src/styles/_tokens.scss`.
   only dark surface.
 - **Borrow only:** Nomi AI's in-chat result cards with a source link on each item; the
   "Hey Martin" phone reference's centred greeting under a hero object.
-- **Role rules:** ink = text and the one primary action · orange = live / needs you / selected
-  source, never a surface · white = content · glass = chrome only (sidebar, composer, inspector),
+- **Role rules:** ink = text and the Island · blue = main actions, your messages, selection,
+  live, focus · white = content · glass = chrome only (sidebar, composer, inspector),
   never under body text that changes.
 - **Media strategy:** no stock photos. The 3D assistant is the hero; the map is the only
   imagery, and it is real (Google satellite) or an honest placeholder.
@@ -50,9 +50,9 @@ any UI code. Tokens live in `src/styles/_tokens.scss`.
 
 - Neutrals: canvas #F5F5F7 · surface #FFFFFF · fill #E8E8ED · line rgba(0,0,0,.08) · ink
   #1D1D1F · secondary #6E6E73 · tertiary (marks only) #86868B.
-- Accent: #E8590C marks · #C2410C text · #FFF4EC tint.
-- Type: 12 / 13 / 15 / 17 / 22 / 28 / 40 / 56 · weights 400 / 500 / 600 · tracking −0.035em
-  at 56, −0.02em at 28, 0 at 15–17.
+- Accent: #0071E3 fills · #0066CC text · #E8F1FC tint · #2997FF on the Island.
+- Type: 12 caption · 13 footnote · 14 callout · 15 body · 17 headline · 22 title 2 · 28 title 1 ·
+  36 numbers · 48 display · weights 400 / 500 / 600.
 - Radius: 8 controls · 14 items · 22 cards · 28 composer · full for pills.
 - Glass: white 72% + blur 24 + saturate 180% + 1px white top edge. Solid white under
   `prefers-reduced-transparency`.

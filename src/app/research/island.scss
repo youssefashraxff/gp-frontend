@@ -1,9 +1,18 @@
 :host {
-  position: absolute;
-  top: var(--space-4);
-  left: 50%;
+  position: relative;
   z-index: 2;
-  transform: translateX(-50%);
+  align-self: start;
+  margin-top: var(--space-1);
+  width: calc(var(--space-20) * 4);
+  height: var(--control-lg); // reserve the pill's height; the list opens over the chat
+}
+
+.island {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
 }
 
 .island {
@@ -69,7 +78,7 @@
   }
 
   .fill {
-    stroke: var(--text-on-ink);
+    stroke: var(--accent-on-ink);
     stroke-linecap: round;
     transition: stroke-dashoffset var(--dur-spring) var(--ease-out);
   }
@@ -164,5 +173,24 @@ li[data-state='needs_you'] {
 
   .state {
     color: var(--accent-on-ink);
+  }
+}
+
+// Narrow screens: the Island fills the top bar instead of floating over the title.
+@media (max-width: 760px) {
+  :host {
+    width: auto;
+    min-width: 0;
+  }
+
+  .island {
+    position: static;
+    translate: none;
+    min-width: 0;
+  }
+
+  .line {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }

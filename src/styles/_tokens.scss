@@ -17,19 +17,21 @@
   --text-on-ink-muted: #a1a1a6; // 6.5:1 on ink
   --line-on-ink: rgb(255 255 255 / 0.1);
   --track-on-ink: rgb(255 255 255 / 0.18);
-  --focus-ring: #1d1d1f;
+  --focus-ring: #0071e3;
 
-  // Primary = ink
-  --primary: #1d1d1f;
-  --primary-hover: #3a3a3c;
-  --on-primary: #ffffff;
+  // Accent = Apple blue. The brand colour: main actions, your messages, selection, live, focus.
+  --accent: #0071e3; // white text on it 4.7:1
+  --accent-rgb: 0 113 227; // for rgb(var(--accent-rgb) / alpha)
+  --accent-hover: #0077ed;
+  --accent-text: #0066cc; // 5.6:1 on white
+  --accent-bg: #e8f1fc; // tint for selected items
+  --accent-on-ink: #2997ff; // 5.6:1 on the Island
+  --on-accent: #ffffff;
 
-  // Accent = orange. Only: live, needs you, selected source.
-  --accent: #e8590c;
-  --accent-rgb: 232 89 12; // same colour, for rgb(var(--accent-rgb) / alpha)
-  --accent-text: #c2410c;
-  --accent-bg: #fff4ec;
-  --accent-on-ink: #ff8a3d; // 7.2:1 on the Island
+  // Primary action = accent. Ink stays for text and the Island.
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --on-primary: var(--on-accent);
 
   --danger: #b42318;
   --danger-bg: #fdecea;
@@ -59,9 +61,11 @@
   --icon-sm: 16px;
   --icon-md: 20px;
   --avatar-sm: 28px; // the assistant beside its messages
-  --sidebar-w: 272px;
-  --panel-w: 344px;
-  --measure: 760px;
+  --sidebar-w: 264px; // default; the user can drag 220–360
+  --sidebar-rail: 64px; // collapsed
+  --panel-w: 340px; // default; the user can drag 280–480
+  --topbar-h: 56px;
+  --measure: 720px;
 
   // Radius
   --radius-sm: 8px;
@@ -83,14 +87,20 @@
   --font-display:
     -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Noto Sans Arabic', system-ui,
     sans-serif;
-  --text-xs: 0.75rem; // 12
-  --text-sm: 0.8125rem; // 13
-  --text-md: 0.9375rem; // 15
-  --text-lg: 1.0625rem; // 17
-  --text-xl: 1.375rem; // 22
-  --text-2xl: 1.75rem; // 28
-  --text-3xl: 2.5rem; // 40
-  --text-4xl: 3.5rem; // 56
+  // Scale (Apple-like, web sizes): caption 12 · footnote 13 · callout 14 · body 15 ·
+  // headline 17 · title2 22 · title1 28 · display 48
+  --text-xs: 0.75rem; // 12 caption
+  --text-sm: 0.8125rem; // 13 footnote
+  --text-callout: 0.875rem; // 14 callout
+  --text-md: 0.9375rem; // 15 body
+  --text-lg: 1.0625rem; // 17 headline
+  --text-xl: 1.375rem; // 22 title 2
+  --text-2xl: 1.75rem; // 28 title 1
+  --text-3xl: 2.25rem; // 36 big numbers
+  --text-4xl: 3rem; // 48 display
+  --leading-tight: 1.1;
+  --leading-title: 1.25;
+  --leading-body: 1.5;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;

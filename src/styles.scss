@@ -10,7 +10,7 @@ html,
 body {
   margin: 0;
   height: 100%;
-  overflow: hidden; // the app scrolls inside its panels, not the page
+  overflow: clip; // the app scrolls inside its panels; clip also stops scrollIntoView moving the page
 }
 
 body {

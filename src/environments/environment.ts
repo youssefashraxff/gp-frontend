@@ -7,4 +7,6 @@ export const environment = {
   useMock: true,
   // Restricted key, never committed. Empty: the map is hidden and coordinates are typed in.
   googleMapsApiKey: '',
+  // shortcut: shown in the sidebar until sign-in exists.
+  user: { name: 'Ali Ashraf', role: 'Concept expert' },
 };

@@ -21,11 +21,16 @@ import { ResearchStore } from './research.store';
     </button>
   `,
   styles: `
+    :host {
+      display: inline-flex;
+      max-width: 100%;
+      min-width: 0;
+    }
     button {
       display: inline-flex;
       align-items: center;
       gap: var(--space-1);
-      max-width: 28ch;
+      max-width: min(28ch, 100%);
       min-height: var(--control-sm);
       padding: 0 var(--space-3);
       border: 0;

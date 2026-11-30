@@ -48,6 +48,7 @@ export class ResearchStore {
   readonly chosenType = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly selectedSource = signal<SourcedFact | null>(null);
+  readonly panelTab = signal<'sources' | 'documents'>('sources');
 
   readonly running = computed(() => {
     const s = this.phaseStatus();

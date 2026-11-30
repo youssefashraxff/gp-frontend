@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { Avatar } from '../ui/avatar';
 import { EscalationCard } from './escalation-card';
-import { Island } from './island';
 import { MsgFindings } from './msg-findings';
 import { MsgRecs } from './msg-recs';
 import { MsgReport } from './msg-report';
@@ -22,7 +21,7 @@ import { ResearchStore } from './research.store';
 /** The chat: the main interface. Messages are text or one of the research components. */
 @Component({
   selector: 'app-chat-view',
-  imports: [Avatar, Island, EscalationCard, MsgSite, MsgRun, MsgFindings, MsgReport, MsgRecs],
+  imports: [Avatar, EscalationCard, MsgSite, MsgRun, MsgFindings, MsgReport, MsgRecs],
   templateUrl: './chat-view.html',
   styleUrl: './chat-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

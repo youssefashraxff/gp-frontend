@@ -15,7 +15,8 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('h1')?.textContent).toContain('Where’s the site?');
+    expect(el.querySelector('h1')?.textContent).toContain('New research');
+    expect(el.querySelector('.hero h2')?.textContent).toContain('Where’s the site?');
     expect(el.querySelector('textarea#composer')).toBeTruthy();
   });
 

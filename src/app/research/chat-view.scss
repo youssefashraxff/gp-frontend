@@ -10,7 +10,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-20) var(--space-6) var(--space-8);
+  padding: var(--space-4) var(--space-6) var(--space-8);
   scroll-padding-bottom: var(--space-8);
 }
 
@@ -32,7 +32,7 @@
   gap: var(--space-4);
   text-align: center;
 
-  h1 {
+  h2 {
     margin: var(--space-6) 0 0;
     font-family: var(--font-display);
     font-size: var(--text-4xl);
@@ -97,8 +97,8 @@
   p {
     margin: 0;
     padding-top: var(--space-1);
-    font-size: var(--text-lg);
-    line-height: 1.45;
+    font-size: var(--text-md);
+    line-height: var(--leading-body);
     text-wrap: pretty;
   }
 }
@@ -144,7 +144,7 @@
     padding: var(--space-3) var(--space-1);
     border: 0;
     background: transparent;
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     line-height: 1.4;
     resize: none;
     field-sizing: content;
@@ -221,7 +221,7 @@
     padding-inline: var(--space-3);
   }
 
-  .hero h1 {
+  .hero h2 {
     font-size: var(--text-3xl);
   }
 

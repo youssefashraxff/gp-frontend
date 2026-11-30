@@ -1,19 +1,81 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { environment } from '../environments/environment';
 import { ChatView } from './research/chat-view';
+import { Island } from './research/island';
 import { ResearchStore } from './research/research.store';
 import { SidePanel } from './research/side-panel';
 import { Avatar } from './ui/avatar';
+import { LayoutStore, LEFT, RIGHT } from './ui/layout.store';
+import { Resizer } from './ui/resizer';
 
-/** E2: the shell. Floating glass sidebar, the chat, and the Sources/Documents inspector. */
+/** Line icons (24px grid, stroked) used in the shell. */
+const I = {
+  sidebar: 'M4 5h16v14H4z M9 5v14',
+  inspector: 'M4 5h16v14H4z M15 5v14',
+  plus: 'M12 5v14 M5 12h14',
+  research: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4',
+  brand: 'M12 3l2.6 5.5 5.9.8-4.3 4.1 1 5.9L12 16.6 6.8 19.3l1-5.9L3.5 9.3l5.9-.8z',
+  visuals: 'M4 6h16v12H4z M4 15l5-5 4 4 2-2 5 5',
+  investment: 'M4 19h16 M7 16v-5 M12 16V8 M17 16v-8',
+  sources:
+    'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  documents: 'M7 3h7l5 5v13H7z M14 3v5h5',
+};
+
+/** E2: the shell. Sidebar, top bar + chat, and the Sources/Documents inspector. */
 @Component({
   selector: 'app-root',
-  imports: [Avatar, ChatView, SidePanel],
+  imports: [Avatar, ChatView, Island, SidePanel, Resizer],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {
   protected readonly store = inject(ResearchStore);
+  protected readonly layout = inject(LayoutStore);
   protected readonly demo = environment.useMock;
+  protected readonly user = environment.user;
+  protected readonly initials = environment.user.name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2);
+  protected readonly icons = I;
+  protected readonly LEFT = LEFT;
+  protected readonly RIGHT = RIGHT;
+
+  protected readonly phases = [
+    { name: 'Research', icon: I.research, ready: true },
+    { name: 'Brand & design', icon: I.brand, ready: false },
+    { name: 'Visuals', icon: I.visuals, ready: false },
+    { name: 'Investment', icon: I.investment, ready: false },
+  ];
+
+  protected readonly title = computed(() => {
+    const c = this.store.concept();
+    return c ? c.input.site.name || 'Pinned site' : 'New research';
+  });
+  protected readonly subtitle = computed(() => {
+    const c = this.store.concept();
+    if (!c) return 'Phase 1 · Research';
+    return `${c.input.site.lat.toFixed(4)}, ${c.input.site.lng.toFixed(4)}`;
+  });
+  protected readonly studyStatus = computed(() => {
+    if (this.store.escalation()) return 'Needs your answer';
+    if (this.store.running()) return `Researching · ${this.store.doneCount()}/6`;
+    if (this.store.phaseStatus() === 'done') return 'Research done';
+    return 'Starting';
+  });
+
+  constructor() {
+    // Opening a source opens the inspector.
+    effect(() => {
+      if (this.store.selectedSource()) this.layout.rightOpen.set(true);
+    });
+  }
+
+  protected openLibrary(tab: 'sources' | 'documents') {
+    this.store.panelTab.set(tab);
+    this.layout.rightOpen.set(true);
+  }
 }

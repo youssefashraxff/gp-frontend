@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { formatValue } from './research.model';
 import { ResearchStore } from './research.store';
 import { SourceButton } from './source-button';
@@ -22,7 +15,7 @@ type Tab = 'sources' | 'documents';
 })
 export class SidePanel {
   protected readonly store = inject(ResearchStore);
-  protected readonly tab = signal<Tab>('sources');
+  protected readonly tab = inject(ResearchStore).panelTab;
   protected readonly format = formatValue;
   protected readonly sel = computed(() => this.store.selectedSource());
 

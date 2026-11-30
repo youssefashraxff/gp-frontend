@@ -1,59 +1,158 @@
 <a class="skip" href="#composer">Skip to the message box</a>
 
-<div class="shell">
-  <nav class="side glass" aria-label="Studies">
-    <div class="brand">
+<div
+  class="shell"
+  [class.rail]="!layout.leftOpen()"
+  [class.no-panel]="!layout.rightOpen()"
+  [style.--left-w.px]="layout.leftW()"
+  [style.--right-w.px]="layout.rightW()"
+>
+  <!-- Sidebar -->
+  <nav class="side glass" aria-label="Main">
+    <div class="side-head">
       <app-avatar state="idle" [size]="28" />
-      <span>Concept</span>
+      <span class="brand text">Concept</span>
+      <button
+        type="button"
+        class="icon-btn collapse"
+        [attr.aria-label]="layout.leftOpen() ? 'Collapse sidebar' : 'Expand sidebar'"
+        [attr.aria-expanded]="layout.leftOpen()"
+        (click)="layout.leftOpen.set(!layout.leftOpen())"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.sidebar" />
+        </svg>
+      </button>
     </div>
 
-    <button type="button" class="btn new" (click)="store.reset()">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      New research
+    <button type="button" class="new" (click)="store.reset()" aria-label="New research">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.plus" /></svg>
+      <span class="text">New research</span>
     </button>
 
-    @if (store.concept(); as c) {
-      <div class="group">
-        <p class="label">Today</p>
-        <a href="#composer" class="study" aria-current="page">
-          <span class="study-name">{{ c.input.site.name || 'Pinned site' }}</span>
-          @if (store.escalation()) {
-            <span class="dot" role="img" aria-label="Needs your answer"></span>
-          } @else if (store.running()) {
-            <span class="live" role="img" aria-label="Running"></span>
-          }
+    <section class="section" aria-labelledby="sec-studies">
+      <h2 id="sec-studies" class="section-title text">Studies</h2>
+      @if (store.concept()) {
+        <a href="#composer" class="item item--study" aria-current="page" [title]="title()">
+          <span
+            class="study-dot"
+            [attr.data-mode]="store.escalation() ? 'needs' : store.running() ? 'live' : 'done'"
+          ></span>
+          <span class="text item-text">
+            <span class="item-name">{{ title() }}</span>
+            <span class="item-meta">{{ studyStatus() }}</span>
+          </span>
         </a>
-      </div>
-    }
-
-    <p class="foot">
-      @if (demo) {
-        Demo data · no backend connected
       } @else {
-        Phase 1 · Research
+        <p class="studies-empty text">Your studies appear here.</p>
       }
-    </p>
+    </section>
+
+    <section class="section" aria-labelledby="sec-phases">
+      <h2 id="sec-phases" class="section-title text">Phases</h2>
+      <ul class="list">
+        @for (p of phases; track p.name; let i = $index) {
+          <li
+            class="item"
+            [class.item--on]="p.ready"
+            [attr.aria-current]="p.ready ? 'step' : null"
+            [attr.aria-disabled]="!p.ready"
+            [title]="p.name"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="p.icon" />
+            </svg>
+            <span class="text item-name">{{ i + 1 }}. {{ p.name }}</span>
+            @if (!p.ready) {
+              <span class="tag text">Soon</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="sec-library">
+      <h2 id="sec-library" class="section-title text">Library</h2>
+      <button type="button" class="item" title="Sources" (click)="openLibrary('sources')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.sources" />
+        </svg>
+        <span class="text item-name">Sources</span>
+        <span class="count text">{{ store.sources().length }}</span>
+      </button>
+      <button type="button" class="item" title="Documents" (click)="openLibrary('documents')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.documents" />
+        </svg>
+        <span class="text item-name">Documents</span>
+      </button>
+    </section>
+
+    <div class="profile" [title]="user.name">
+      <span class="initials" aria-hidden="true">{{ initials }}</span>
+      <span class="text profile-text">
+        <span class="item-name">{{ user.name }}</span>
+        <span class="item-meta">{{ demo ? user.role + ' · demo data' : user.role }}</span>
+      </span>
+    </div>
+
+    @if (layout.leftOpen()) {
+      <app-resizer
+        edge="right"
+        label="Resize sidebar"
+        [value]="layout.leftW()"
+        [min]="LEFT.min"
+        [max]="LEFT.max"
+        (resized)="layout.setLeft($event)"
+        (restore)="layout.setLeft(LEFT.def)"
+      />
+    }
   </nav>
 
-  <main class="main">
-    <app-chat-view />
-  </main>
+  <!-- Centre: top bar + chat -->
+  <div class="center">
+    <header class="topbar">
+      <div class="crumb">
+        <h1 class="crumb-title">{{ title() }}</h1>
+        <p class="crumb-meta">{{ subtitle() }}</p>
+      </div>
+      <app-island />
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="
+          layout.rightOpen() ? 'Hide sources and documents' : 'Show sources and documents'
+        "
+        [attr.aria-pressed]="layout.rightOpen()"
+        (click)="layout.rightOpen.set(!layout.rightOpen())"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.inspector" />
+        </svg>
+      </button>
+    </header>
+    <main class="main">
+      <app-chat-view />
+    </main>
+  </div>
 
+  <!-- Inspector -->
   <aside
     class="panel glass"
     aria-label="Sources and documents"
-    [class.open]="!!store.selectedSource()"
+    [attr.inert]="layout.rightOpen() ? null : ''"
   >
-    <button
-      type="button"
-      class="close btn btn--plain"
-      aria-label="Close sources"
-      (click)="store.selectedSource.set(null)"
-    >
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M7 7l10 10M17 7L7 17" />
-      </svg>
-    </button>
+    @if (layout.rightOpen()) {
+      <app-resizer
+        edge="left"
+        label="Resize sources panel"
+        [value]="layout.rightW()"
+        [min]="RIGHT.min"
+        [max]="RIGHT.max"
+        (resized)="layout.setRight($event)"
+        (restore)="layout.setRight(RIGHT.def)"
+      />
+    }
     <app-side-panel />
   </aside>
 </div>
