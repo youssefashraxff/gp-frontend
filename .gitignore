@@ -45,3 +45,6 @@ Thumbs.db
 
 # Local environment with secrets (Maps key)
 src/environments/environment.local.ts
+
+# Netlify CLI local state
+.netlify/
