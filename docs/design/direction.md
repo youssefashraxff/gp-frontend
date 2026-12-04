@@ -1,8 +1,9 @@
-# Design direction: "Engineered workbench"
+# Design direction: "Modern workbench"
 
-Replaces the first direction ("Research Island", Apple-style) after the lead asked for a clean,
-engineered, structured UI (4 Dec 2026). Written with the ui-craft skill (brief → reference lock →
-ledger → tokens). Tokens live in `src/styles/_tokens.scss`.
+Replaces the first direction ("Research Island", Apple-style). The lead asked for a clean,
+engineered, structured UI (4 Dec 2026), then for it to feel like a current chat app such as
+ChatGPT or Claude, not a legacy tool (5 Dec 2026). Written with the ui-craft skill (brief →
+reference lock → ledger → tokens). Tokens live in `src/styles/_tokens.scss`.
 
 ## Brief
 
@@ -11,45 +12,51 @@ ledger → tokens). Tokens live in `src/styles/_tokens.scss`.
 | **Subject**     | A chat where a team of research agents studies a site in Egypt, live, and asks the expert when the data isn't enough. |
 | **Audience**    | Concept experts like Ali (check the output, answer questions), later non-experts. Laptop first, phone must work.      |
 | **Job**         | Give a site → follow the research live → answer the questions → trust and edit the findings.                          |
-| **Feel**        | Clean, engineered, structured. **Not** a soft consumer app, **not** a sci-fi dashboard.                               |
-| **World**       | Site studies and engineering documents: survey sheets, drawing title blocks, numbered references, graph paper.        |
+| **Feel**        | Modern, clean, structured. **Not** a legacy enterprise tool, **not** a sci-fi dashboard.                              |
+| **World**       | Current AI chat apps for the frame; engineering documents (numbered references, sheets) for the content.              |
 | **Signature**   | The **stage pipeline**: the six agents drawn as stages in run order, so you see what runs together and what waits.    |
 | **Constraints** | The lead's blue accent and the 3D assistant stay. Copy and content unchanged. Angular. Every claim has a source.      |
 
 ## Reference lock
 
-- **Primary direction:** technical documentation and engineering tools: flush panels split by
-  hairlines, small radii, a monospace face for measurements.
-- **Preserve:** white work area between two light grey side panels · hairlines, not shadows ·
-  4–8px corners · IBM Plex Sans + Mono · blue only for actions, selection, live and "needs you".
-- **Borrow only:** footnote-style numbered references from technical reports (sources [1], [2]…).
-- **Role rules:** blue = primary action, your messages, selection, live, "needs you", focus ·
-  ink (#14181F) = text and "done" marks · mono = numbers, coordinates, counts, source numbers ·
-  shadows only on things that float over content (sheets, drawers, popovers).
+- **Primary direction:** current AI chat apps (ChatGPT, Claude): a quiet tinted sidebar with no
+  line, a white centred conversation, grey user messages, a floating rounded composer, pill
+  buttons and chips.
+- **Preserve:** quiet chrome so the content leads · soft 1px lines on blocks, shadows only on what
+  floats · Geist + Geist Mono · blue only for actions, live and "needs you".
+- **Borrow only:** from engineering documents, the structure of the content: the stage pipeline,
+  findings as a sheet, footnote-style numbered sources.
+- **Role rules:** blue = primary action, live, "needs you", focus · grey fill = your messages and
+  selected rows · ink (#0D0D0D) = text and "done" marks · mono = numbers, coordinates, counts,
+  source numbers.
 - **Media strategy:** no stock photos. The map is the only imagery (Google satellite, or the
-  graph-paper placeholder until a key is set).
-- **Reject:** floating rounded cards with soft shadows · glass · pills on buttons · a dark
-  capsule · gradient washes · dark mode nobody asked for.
+  dotted placeholder until a key is set).
+- **Reject:** hard grey bands and boxy 4px corners (read as legacy) · glass · a dark capsule ·
+  gradient washes · dark mode nobody asked for.
 
 ## Decision ledger
 
-| Decision                                     | Source                            | Role                        | Why                                                                  |
-| -------------------------------------------- | --------------------------------- | --------------------------- | -------------------------------------------------------------------- |
-| Flush panels split by 1px lines              | Engineering tools, the lead's ask | Structure                   | Lines show where one area ends without competing with content        |
-| IBM Plex Sans + Plex Mono                    | Drawn for IBM's engineering docs  | Sans = UI, Mono = data      | Technical character; Plex Sans Arabic covers Egyptian place names    |
-| Radius 4 / 6 / 8                             | Machined objects, not soft ones   | Controls / rows / blocks    | Small corners read precise; one radius per level                     |
-| Stage pipeline for the agents                | `AGENTS[].stage` in the model     | Live progress               | The run order is the product's logic; a flat grid hid it             |
-| Status bar with one segment per agent        | Instrument readouts               | Live status, always visible | Same job as the old Island, without a second visual language         |
-| Findings as a sheet, one row per agent       | Survey and spec sheets            | Compare agents at a glance  | Columns align, so numbers and sources line up across agents          |
-| Numbered sources, grouped by agent           | Footnotes in technical reports    | Every claim → its source    | A number is shorter than a title and the same in chat and panel      |
-| Question with conflicting facts side by side | The escalation's own `context`    | Expert answers in one tap   | The conflict is the reason for the question; show it as a comparison |
-| Phone: sidebar as a drawer                   | ui-craft responsive rules         | Navigation                  | The old icon rail took a fifth of a 390px screen                     |
+| Decision                                     | Source                         | Role                        | Why                                                                  |
+| -------------------------------------------- | ------------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| Tinted sidebar, white chat, no sidebar line  | ChatGPT / Claude               | Structure                   | Surfaces separate areas quietly; the conversation is the hero        |
+| Geist + Geist Mono                           | Current product UI type        | Sans = UI, Mono = data      | Modern and precise; Noto Sans Arabic covers Egyptian place names     |
+| Radius 8 / 12 / 16 / 28, pill buttons        | ChatGPT / Claude               | Controls / wells / blocks   | Softer corners read current; nested radii stay consistent            |
+| Grey user messages, floating composer        | ChatGPT / Claude               | Your input                  | Blue stays for actions and "needs you", so it keeps its meaning      |
+| Stage pipeline for the agents                | `AGENTS[].stage` in the model  | Live progress               | The run order is the product's logic; a flat grid hid it             |
+| Status pill with one segment per agent       | Instrument readouts            | Live status, always visible | Same job as the old Island, in the same visual language as the rest  |
+| Findings as a sheet, one row per agent       | Survey and spec sheets         | Compare agents at a glance  | Columns align, so numbers and sources line up across agents          |
+| Numbered sources, grouped by agent           | Footnotes in technical reports | Every claim → its source    | A number is short and the same in the chat and the panel             |
+| Question with conflicting facts side by side | The escalation's own `context` | Expert answers in one tap   | The conflict is the reason for the question; show it as a comparison |
+| Phone: sidebar as a drawer                   | ui-craft responsive rules      | Navigation                  | The old icon rail took a fifth of a 390px screen                     |
 
 ## Tokens (summary)
 
-- Neutrals: canvas/side panels #F5F6F8 · content #FFFFFF · fill #EEF0F3 · line #E3E6EA ·
-  ink #14181F · secondary #565E6B (6.0:1 on canvas) · marks #7D8592 (3.4:1, non-text only).
+- Neutrals: sidebar #F9F9F9 · content #FFFFFF · fill #F4F4F4 · hover and lines #ECECEC ·
+  ink #0D0D0D · secondary #5D5D5D (6.2:1 on the sidebar) · marks and inputs #8A8A8A (3.3:1).
 - Accent: #0071E3 fills · #0066CC text · #EAF2FD tint.
 - Type: 12 · 14 · 16 body · 18 · 20 · 24 · 28 · 32 · weights 400 / 500 / 600.
-- Radius: 4 controls · 6 rows · 8 blocks · full only for status dots.
+- Radius: 8 controls and rows · 12 wells · 16 blocks · 28 composer · full for buttons and chips.
 - Motion: 100–250ms, ease-out, no springs. Reduced motion removes movement.
+- Exception: the chat composer's resting outline is light (#DCDCDC) plus a shadow, like current
+  chat apps; its placeholder, icons and send button identify it, and on focus the outline turns
+  to the 3:1 input colour. Form inputs keep the 3:1 outline at rest.

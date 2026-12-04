@@ -1,18 +1,19 @@
-// GP design tokens: "Engineered workbench" (docs/design/direction.md).
+// GP design tokens: "Modern workbench" (docs/design/direction.md).
 // Components use only these, never raw hex, px or ms.
 :root {
   color-scheme: light;
 
-  // Neutrals: cool grey with a slight blue tint (drawing paper and ink, not Apple grey)
-  --bg: #f5f6f8; // side panels, wells, the canvas behind content
-  --surface-1: #ffffff; // content: the chat column, blocks
-  --surface-2: #eef0f3; // fills: secondary buttons, user message
-  --surface-3: #e3e6ea; // hover on fills
-  --border: #e3e6ea; // hairlines between panels, rows and blocks
-  --border-strong: #7d8592; // 3.4:1 on --bg, inputs and marks
-  --text: #14181f;
-  --text-muted: #565e6b; // 6.0:1 on --bg
-  --text-subtle: #7d8592; // non-text marks only (3:1 floor); never text
+  // Neutrals: true greys, like current chat apps. Content is the hero; chrome stays quiet.
+  --bg: #f9f9f9; // sidebar, inner wells
+  --surface-1: #ffffff; // chat, blocks, inspector
+  --surface-2: #f4f4f4; // fills: your messages, secondary buttons
+  --surface-3: #ececec; // hover and selected rows
+  --border: #ececec; // soft lines inside and around blocks
+  --border-control: #dcdcdc; // outline buttons and chips (their label identifies them)
+  --border-strong: #8a8a8a; // 3.3:1 on --bg: form inputs and marks
+  --text: #0d0d0d;
+  --text-muted: #5d5d5d; // 6.2:1 on --bg, 5.6:1 on --surface-3
+  --text-subtle: #8a8a8a; // non-text marks only (3:1 floor); never text
   --focus-ring: #0071e3;
 
   // Accent = the lead's blue. Main actions, your messages, selection, live, focus.
@@ -51,32 +52,32 @@
   --icon-sm: 16px;
   --icon-md: 20px;
   --avatar-sm: 28px; // the assistant beside its messages
-  --sidebar-w: 248px; // default; the user can drag 220–360
-  --sidebar-rail: 56px; // collapsed
+  --sidebar-w: 260px; // default; the user can drag 220–360
+  --sidebar-rail: 60px; // collapsed
   --panel-w: 340px; // default; the user can drag 280–480
   --topbar-h: 56px;
-  --measure: 760px;
+  --measure: 768px;
   --hairline: 1px;
 
-  // Radius: machined, small. Pills only for status dots and the avatar.
-  --radius-sm: 4px; // controls, tags
-  --radius-md: 6px; // inputs, rows, inner wells
-  --radius-lg: 8px; // blocks in the chat
-  --radius-xl: 8px; // composer (kept as a name for older styles)
+  // Radius: soft and nested (inner = outer − padding). Pills for chips, send and status.
+  --radius-sm: 8px; // controls, rows, tags
+  --radius-md: 12px; // inputs, inner wells
+  --radius-lg: 16px; // blocks in the chat
+  --radius-xl: 28px; // the composer, your messages
   --radius-full: 9999px;
 
-  // Elevation: lines first. Shadows only for things that float over content.
-  --shadow-rgb: 20 24 31;
+  // Elevation: soft lines on blocks; shadows only on what floats (composer, sheets, popovers).
+  --shadow-rgb: 13 13 13;
   --frame: 0 0 0 var(--hairline) var(--border); // a block's outline, drawn without layout shift
   --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
-  --shadow-2: 0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 1px 3px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-2: 0 4px 16px rgb(var(--shadow-rgb) / 0.06), 0 1px 3px rgb(var(--shadow-rgb) / 0.05);
   --shadow-3: 0 16px 40px rgb(var(--shadow-rgb) / 0.12), 0 4px 12px rgb(var(--shadow-rgb) / 0.08);
 
-  // Type: IBM Plex. Sans for UI, Mono for numbers, coordinates and source refs.
-  // Plex was drawn for engineering documentation and has an Arabic cut for Egyptian place names.
-  --font-sans: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  // Type: Geist for UI, Geist Mono for numbers, coordinates and source refs.
+  // A current, engineered grotesk with a matching mono; Noto Sans Arabic for Egyptian place names.
+  --font-sans: 'Geist', 'Noto Sans Arabic', system-ui, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', monospace;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
   // Scale (8 sizes, ~1.15 ratio): 12 · 14 · 16 body · 18 · 20 · 24 · 28 · 32
   --text-xs: 0.75rem; // 12 labels, refs
   --text-sm: 0.875rem; // 14 secondary, sidebar
@@ -97,7 +98,7 @@
   --track-title: -0.01em;
   --track-label: 0.02em;
 
-  // Motion: crisp. A tool, not a show.
+  // Motion: crisp and calm.
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-spring: var(--ease-out);
   --dur-instant: 100ms;

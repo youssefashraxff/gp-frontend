@@ -149,6 +149,10 @@ h2 {
     margin-left: 0;
   }
 
+  h2 {
+    font-size: var(--text-xl);
+  }
+
   .context li + li {
     border-left: 0;
     border-top: var(--hairline) solid var(--border);
