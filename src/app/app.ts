@@ -29,6 +29,7 @@ const I = {
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'closeMenu()' },
 })
 export class App {
   protected readonly store = inject(ResearchStore);
@@ -77,5 +78,19 @@ export class App {
   protected openLibrary(tab: 'sources' | 'documents') {
     this.store.panelTab.set(tab);
     this.layout.rightOpen.set(true);
+    this.layout.menuOpen.set(false);
+  }
+
+  /** Phones: open the drawer and move focus into it (the chat behind is inert). */
+  protected openMenu() {
+    this.layout.menuOpen.set(true);
+    setTimeout(() => document.querySelector<HTMLElement>('#sidebar .new')?.focus());
+  }
+
+  /** Escape closes the phone menu and returns focus to the button that opened it. */
+  protected closeMenu() {
+    if (!this.layout.menuOpen()) return;
+    this.layout.menuOpen.set(false);
+    document.querySelector<HTMLElement>('.topbar .menu')?.focus();
   }
 }
