@@ -1,10 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { AGENTS, humanize } from './research.model';
 import { ResearchStore } from './research.store';
 
 /**
- * The Research Island (signature): a black capsule at the top of the chat, like the Dynamic
- * Island. It always shows what the research is doing and opens into the agent list.
+ * The run status in the top bar: what the research is doing now, plus a meter with one segment
+ * per agent. It stays visible while the chat scrolls, and opens into the agent list.
  */
 @Component({
   selector: 'app-island',
@@ -20,18 +27,17 @@ import { ResearchStore } from './research.store';
         >
           <span class="dot" aria-hidden="true"></span>
           <span class="line" role="status" aria-live="polite">{{ line() }}</span>
-          <svg class="ring" viewBox="0 0 36 36" aria-hidden="true">
-            <circle cx="18" cy="18" r="15" class="track" />
-            <circle
-              cx="18"
-              cy="18"
-              r="15"
-              class="fill"
-              [attr.stroke-dasharray]="94.25"
-              [attr.stroke-dashoffset]="94.25 * (1 - store.doneCount() / agents.length)"
-            />
-          </svg>
-          <span class="count">{{ store.doneCount() }}/{{ agents.length }}</span>
+          <span class="meter" aria-hidden="true">
+            @for (a of agents; track a.agent) {
+              <span
+                class="seg"
+                [attr.data-state]="
+                  store.rerunning().includes(a.field) ? 'running' : store.agents()[a.agent].state
+                "
+              ></span>
+            }
+          </span>
+          <span class="count mono">{{ store.doneCount() }}/{{ agents.length }}</span>
         </button>
         @if (open()) {
           <ol id="island-agents" class="agents">
@@ -50,12 +56,22 @@ import { ResearchStore } from './research.store';
     }
   `,
   styleUrl: './island.scss',
+  // The agent list is a popover: Escape or a click outside closes it.
+  host: {
+    '(document:keydown.escape)': 'open.set(false)',
+    '(document:click)': 'outside($event)',
+  },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Island {
   protected readonly store = inject(ResearchStore);
   protected readonly agents = AGENTS;
   protected readonly open = signal(false);
+  private readonly el = inject(ElementRef<HTMLElement>);
+
+  protected outside(e: Event) {
+    if (this.open() && !this.el.nativeElement.contains(e.target as Node)) this.open.set(false);
+  }
   protected readonly stateLabel = {
     waiting: 'Waiting',
     running: 'Working',

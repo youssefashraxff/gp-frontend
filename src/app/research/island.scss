@@ -1,52 +1,42 @@
 :host {
   position: relative;
   z-index: 2;
-  align-self: start;
-  margin-top: var(--space-1);
-  width: calc(var(--space-20) * 4);
-  height: var(--control-lg); // reserve the pill's height; the list opens over the chat
+  display: flex;
+  justify-content: center;
+  min-width: 0;
 }
 
 .island {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  translate: -50% 0;
+  position: relative;
   white-space: nowrap;
 }
 
-.island {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-width: calc(var(--space-20) * 4);
-  border-radius: var(--radius-xl);
-  background: var(--surface-ink);
-  color: var(--text-on-ink);
-  box-shadow: var(--shadow-3);
-  transition: transform var(--dur-spring) var(--ease-spring);
-
-  @starting-style {
-    transform: scale(0.9);
-  }
-}
-
+// A status readout: light, framed, the same height as a control.
 .pill {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--control-lg);
-  padding: 0 var(--space-3) 0 var(--space-5);
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-xl);
-  background: transparent;
-  color: inherit;
-  font-size: var(--text-md);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  box-shadow: var(--frame);
+  color: var(--text);
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   text-align: left;
+  transition: background-color var(--dur-instant) var(--ease-out);
 
-  &:focus-visible {
-    outline-color: var(--text-on-ink);
+  &[aria-expanded='true'] {
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover {
+    background: var(--surface-3);
   }
 }
 
@@ -55,86 +45,109 @@
   height: var(--space-2);
   flex: none;
   border-radius: var(--radius-full);
-  background: var(--text-on-ink-muted);
+  background: var(--text-subtle);
 }
 
 .line {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ring {
-  width: var(--icon-md);
-  height: var(--icon-md);
-  transform: rotate(-90deg);
+// One segment per agent.
+.meter {
+  display: flex;
+  gap: 2px;
+}
 
-  circle {
-    fill: none;
-    stroke-width: 4;
+.seg {
+  width: var(--space-3);
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+
+  &[data-state='done'] {
+    background: var(--text);
   }
 
-  .track {
-    stroke: var(--track-on-ink);
+  // Monochrome: done = ink, in progress = mid grey that breathes, waiting = light grey.
+  &[data-state='running'],
+  &[data-state='needs_you'] {
+    background: var(--text-subtle);
   }
 
-  .fill {
-    stroke: var(--accent-on-ink);
-    stroke-linecap: round;
-    transition: stroke-dashoffset var(--dur-spring) var(--ease-out);
+  &[data-state='running'] {
+    animation: breathe var(--dur-pulse) ease-in-out infinite;
   }
 }
 
 .count {
-  color: var(--text-on-ink-muted);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
-// Live: the orange dot breathes.
 [data-mode='live'] .dot {
-  background: var(--accent-on-ink);
+  background: var(--accent);
   animation: breathe var(--dur-pulse) ease-in-out infinite;
 }
 
 [data-mode='needs-you'] {
+  .pill {
+    box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+  }
+
   .dot {
-    background: var(--accent-on-ink);
+    background: var(--accent);
   }
 
   .line {
-    color: var(--accent-on-ink);
+    color: var(--accent-text);
   }
 }
 
 @keyframes breathe {
   50% {
-    opacity: 0.3;
+    opacity: 0.35;
   }
 }
 
+// The agent list: a popover that grows from the status bar.
 .agents {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  min-width: calc(var(--space-20) * 3);
   margin: 0;
-  padding: 0 var(--space-5) var(--space-4);
+  padding: var(--space-1) var(--space-3);
   list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--frame), var(--shadow-2);
   display: flex;
   flex-direction: column;
   transform-origin: top center;
   transition:
-    opacity var(--dur-base) var(--ease-out),
-    transform var(--dur-spring) var(--ease-spring);
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 
   @starting-style {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
 
   li {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    min-height: var(--control-md);
-    border-top: 1px solid var(--line-on-ink);
-    font-size: var(--text-md);
+    min-height: var(--control-sm);
+    font-size: var(--text-sm);
+
+    & + li {
+      border-top: var(--hairline) solid var(--border);
+    }
   }
 }
 
@@ -142,7 +155,7 @@
   width: var(--space-2);
   height: var(--space-2);
   border-radius: var(--radius-full);
-  border: 1.5px solid var(--text-on-ink-muted);
+  border: 1.5px solid var(--border-strong);
 }
 
 .name {
@@ -150,47 +163,47 @@
 }
 
 .state {
-  color: var(--text-on-ink-muted);
-  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 li[data-state='done'] .mark {
-  border-color: var(--text-on-ink);
-  background: var(--text-on-ink);
+  border-color: var(--text);
+  background: var(--text);
 }
 
 li[data-state='running'] .mark {
-  border-color: var(--accent-on-ink);
-  background: var(--accent-on-ink);
+  border-color: var(--accent);
+  background: var(--accent);
   animation: breathe var(--dur-pulse) ease-in-out infinite;
 }
 
 li[data-state='needs_you'] {
   .mark {
-    border-color: var(--accent-on-ink);
-    background: var(--accent-on-ink);
+    border-color: var(--accent);
+    background: var(--accent);
   }
 
   .state {
-    color: var(--accent-on-ink);
+    color: var(--accent-text);
   }
 }
 
-// Narrow screens: the Island fills the top bar instead of floating over the title.
+// Very narrow: the words matter more than the meter; the count stays.
+@media (max-width: 400px) {
+  .meter {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   :host {
-    width: auto;
-    min-width: 0;
+    flex: 1;
+    justify-content: stretch;
   }
 
-  .island {
-    position: static;
-    translate: none;
-    min-width: 0;
-  }
-
-  .line {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  .island,
+  .pill {
+    width: 100%;
   }
 }

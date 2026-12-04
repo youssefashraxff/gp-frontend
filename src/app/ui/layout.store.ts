@@ -5,7 +5,7 @@ export interface PanelSpec {
   max: number;
   def: number;
 }
-export const LEFT: PanelSpec = { min: 220, max: 360, def: 264 };
+export const LEFT: PanelSpec = { min: 220, max: 360, def: 248 };
 export const RIGHT: PanelSpec = { min: 280, max: 480, def: 340 };
 
 const KEY = 'gp-layout';
@@ -30,6 +30,9 @@ export class LayoutStore {
   readonly rightOpen = signal(
     typeof this.saved.rightOpen === 'boolean' ? this.saved.rightOpen : innerWidth > 1100,
   );
+
+  // Phones: the sidebar is a drawer over the chat. Not remembered; it starts closed.
+  readonly menuOpen = signal(false);
 
   constructor() {
     effect(() => {

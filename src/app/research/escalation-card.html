@@ -3,18 +3,19 @@
     <p class="who">
       <span class="dot" aria-hidden="true"></span>{{ agentLabel() }} needs your answer
     </p>
-    <h2 id="q-title">{{ q.question }}</h2>
-    @if (q.reason) {
-      <p class="reason">{{ q.reason }}</p>
-    }
+    <div class="ask">
+      <h2 id="q-title">{{ q.question }}</h2>
+      @if (q.reason) {
+        <p class="reason">{{ q.reason }}</p>
+      }
+    </div>
 
     @if (q.context.length) {
       <ul class="context" aria-label="What the agent found">
         @for (f of q.context; track $index) {
           <li>
-            <span class="claim"
-              ><span class="label">{{ f.label }}</span> {{ format(f) }}</span
-            >
+            <span class="label">{{ f.label }}</span>
+            <span class="claim">{{ format(f) }}</span>
             <app-source-button [fact]="f" from="Question" />
           </li>
         }
@@ -27,6 +28,7 @@
           type="button"
           class="btn btn--lg"
           [class.btn--primary]="first"
+          [class.btn--outline]="!first"
           [disabled]="store.answering()"
           (click)="store.answer(c)"
         >
@@ -34,11 +36,19 @@
         </button>
       }
     </div>
-    @if (q.allow_free_text) {
-      <p class="hint">Or type your own answer below.</p>
-    }
-    @if (q.scorer_score !== undefined) {
-      <p class="hint">Asked because the escalation score was {{ q.scorer_score.toFixed(2) }}.</p>
+    @if (q.allow_free_text || q.scorer_score !== undefined) {
+      <div class="hints">
+        @if (q.allow_free_text) {
+          <p class="hint">Or type your own answer below.</p>
+        }
+        @if (q.scorer_score !== undefined) {
+          <p class="hint">
+            Asked because the escalation score was
+            <span class="mono">{{ q.scorer_score.toFixed(2) }}</span
+            >.
+          </p>
+        }
+      </div>
     }
   </section>
 } @else if (answer()) {

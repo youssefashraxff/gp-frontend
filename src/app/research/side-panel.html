@@ -38,11 +38,11 @@
           </div>
           <div>
             <dt>Source</dt>
-            <dd class="ref">{{ s.fact.evidence.source.ref }}</dd>
+            <dd class="ref mono">{{ s.fact.evidence.source.ref }}</dd>
           </div>
           <div>
             <dt>Retrieved</dt>
-            <dd>{{ s.fact.evidence.retrieved_at.slice(0, 16).replace('T', ' ') }}</dd>
+            <dd class="mono">{{ s.fact.evidence.retrieved_at.slice(0, 16).replace('T', ' ') }}</dd>
           </div>
         </dl>
         @if (isUrl(s.fact.evidence.source.ref)) {
@@ -64,14 +64,19 @@
 
     @if (store.sources().length) {
       <h3>All sources</h3>
-      <ul class="all">
-        @for (s of store.sources(); track $index) {
-          <li>
-            <span class="from">{{ s.from }}</span>
-            <app-source-button [fact]="s.fact" [from]="s.from" />
-          </li>
-        }
-      </ul>
+      @for (g of groups(); track g.from) {
+        <section class="group" [attr.aria-label]="g.from">
+          <h4>{{ g.from }}</h4>
+          <ul class="all">
+            @for (s of g.items; track $index) {
+              <li>
+                <app-source-button [fact]="s.fact" [from]="s.from" />
+                <span class="for">{{ s.fact.label }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     } @else {
       <p class="empty">
         Sources appear here as the findings come in. Click one to see where a claim came from.
