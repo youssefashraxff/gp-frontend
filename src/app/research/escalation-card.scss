@@ -3,14 +3,16 @@
   margin-left: calc(var(--avatar-sm) + var(--space-3));
 }
 
-// The one place the chat asks for you: a framed block with an accent header band.
+// The one place the chat asks for you: the only block that floats (a soft shadow), with a header band.
 .question {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  box-shadow: 0 0 0 var(--hairline) var(--accent);
+  box-shadow:
+    0 0 0 var(--hairline) var(--border-control),
+    var(--shadow-2);
 }
 
 .who {

@@ -14,14 +14,15 @@
   --text: #0d0d0d;
   --text-muted: #5d5d5d; // 6.2:1 on --bg, 5.6:1 on --surface-3
   --text-subtle: #8a8a8a; // non-text marks only (3:1 floor); never text
-  --focus-ring: #0071e3;
+  --focus-ring: #0d0d0d;
 
-  // Accent = the lead's blue. Main actions, your messages, selection, live, focus.
-  --accent: #0071e3; // white text on it 4.7:1
-  --accent-rgb: 0 113 227; // for rgb(var(--accent-rgb) / alpha)
-  --accent-hover: #0068d1;
-  --accent-text: #0066cc; // 5.6:1 on white
-  --accent-bg: #eaf2fd; // tint for selected items and "needs you"
+  // No brand colour, like ChatGPT: "accent" is ink. Emphasis comes from black vs grey,
+  // weight and space. The only hue left is red, and only for errors.
+  --accent: #0d0d0d; // primary buttons, live, "needs you" marks; white on it 19:1
+  --accent-rgb: 13 13 13; // for rgb(var(--accent-rgb) / alpha)
+  --accent-hover: #2f2f2f;
+  --accent-text: #0d0d0d;
+  --accent-bg: #f4f4f4; // tint for selected items and "needs you"
   --on-accent: #ffffff;
 
   // Primary action = accent.
