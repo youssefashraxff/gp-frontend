@@ -10,18 +10,19 @@
         <span class="off">{{ why }}</span>
       }
     </p>
-    <h2 [id]="'q-' + escalationId()" dir="auto">{{ q.question }}</h2>
-    @if (q.reason) {
-      <p class="reason">{{ q.reason }}</p>
-    }
+    <div class="ask">
+      <h2 [id]="'q-' + escalationId()" dir="auto">{{ q.question }}</h2>
+      @if (q.reason) {
+        <p class="reason">{{ q.reason }}</p>
+      }
+    </div>
 
     @if (q.context.length) {
       <ul class="context" aria-label="What the agent found">
         @for (f of q.context; track $index) {
           <li>
-            <span class="claim"
-              ><span class="label">{{ f.label }}</span> {{ format(f) }}</span
-            >
+            <span class="label">{{ f.label }}</span>
+            <span class="claim">{{ format(f) }}</span>
             <app-source-button [fact]="f" from="Question" />
           </li>
         }
@@ -32,8 +33,9 @@
       @for (c of q.choices; track c; let first = $first) {
         <button
           type="button"
-          class="btn"
+          class="btn btn--lg"
           [class.btn--primary]="first"
+          [class.btn--outline]="!first"
           [disabled]="off()"
           (click)="store.answer(c)"
           dir="auto"
@@ -41,29 +43,20 @@
           {{ c }}
         </button>
       }
-      @if (q.allow_free_text && !typing()) {
-        <button type="button" class="btn btn--plain" [disabled]="off()" (click)="type()">
-          Other answer
-        </button>
-      }
     </div>
-    @if (q.allow_free_text && typing()) {
-      <form class="own" (submit)="send($event)">
-        <label class="sr-only" [for]="'a-' + escalationId()">Your own answer</label>
-        <input
-          [id]="'a-' + escalationId()"
-          type="text"
-          dir="auto"
-          placeholder="Or type your own answer"
-          [disabled]="off()"
-          [value]="draft()"
-          (input)="draft.set($any($event.target).value)"
-        />
-        <button type="submit" class="btn" [disabled]="off() || !draft().trim()">Send answer</button>
-      </form>
-    }
-    @if (q.scorer_score !== undefined) {
-      <p class="hint">Asked because the escalation score was {{ q.scorer_score.toFixed(2) }}.</p>
+    @if ((q.allow_free_text && !store.readOnly()) || q.scorer_score !== undefined) {
+      <div class="hints">
+        @if (q.allow_free_text && !store.readOnly()) {
+          <p class="hint">Or type your own answer below.</p>
+        }
+        @if (q.scorer_score !== undefined) {
+          <p class="hint">
+            Asked because the escalation score was
+            <span class="mono">{{ q.scorer_score.toFixed(2) }}</span
+            >.
+          </p>
+        }
+      </div>
     }
   </section>
 } @else if (answer()) {

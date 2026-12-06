@@ -78,6 +78,8 @@ export class ResearchStore {
     ),
   ]);
   readonly sourceById = computed(() => new Map(this.sources().map((s) => [s.id, s])));
+  /** Each source's number in the Sources list (1-based), like a footnote. */
+  readonly sourceNo = computed(() => new Map(this.sources().map((s, i) => [s.id, i + 1])));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sub?.unsubscribe());

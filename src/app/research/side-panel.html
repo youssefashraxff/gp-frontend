@@ -51,6 +51,7 @@
                 @let shown = expanded() === s.id;
                 <li [attr.data-src]="s.id" [class.on]="sel()?.id === s.id">
                   <div class="line">
+                    <span class="no" aria-hidden="true">{{ no(s.id) }}</span>
                     @if (s.url) {
                       <a dir="auto" [href]="s.url" target="_blank" rel="noopener noreferrer"
                         >{{ s.title }}<span class="sr-only"> (opens in a new tab)</span></a
