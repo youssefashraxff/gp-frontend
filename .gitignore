@@ -45,3 +45,7 @@ Thumbs.db
 
 # Local environment with secrets (Maps key)
 src/environments/environment.local.ts
+
+# Netlify / Vercel CLI local state
+.netlify/
+.vercel/

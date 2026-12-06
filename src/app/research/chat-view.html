@@ -11,18 +11,26 @@
   } @else {
     <ol class="thread" aria-label="Conversation">
       @for (m of store.messages(); track m.id) {
+        @let lead = store.messages()[$index - 1]?.role !== 'assistant';
         <li
           class="msg"
           [class.msg--user]="m.role === 'user'"
           [class.msg--wide]="m.kind && m.kind !== 'text'"
+          [class.msg--follow]="m.kind && m.kind !== 'text' && !lead"
         >
           @if (m.role === 'user') {
-            <p class="bubble">{{ m.text }}</p>
+            <p class="bubble" dir="auto">{{ m.text }}</p>
           } @else {
             @if (m.text) {
               <div class="say">
                 <app-avatar [state]="m.kind === 'question' ? 'listening' : 'idle'" [size]="28" />
-                <p>{{ m.text }}</p>
+                <p dir="auto">{{ m.text }}</p>
+              </div>
+            } @else if (lead) {
+              <!-- The assistant's avatar opens each of its turns. -->
+              <div class="say">
+                <app-avatar state="idle" [size]="28" />
+                <p class="who">Concept assistant</p>
               </div>
             }
             @switch (m.kind) {
@@ -31,6 +39,21 @@
               }
               @case ('run') {
                 <app-msg-run />
+              }
+              @case ('steps') {
+                <app-msg-steps [steps]="m.steps!" />
+              }
+              @case ('result') {
+                <app-msg-result />
+              }
+              @case ('claims') {
+                <app-msg-claims />
+              }
+              @case ('gaps') {
+                <app-msg-gaps />
+              }
+              @case ('market-gaps') {
+                <app-msg-market-gaps />
               }
               @case ('question') {
                 <app-escalation-card [escalationId]="m.escalationId!" />
@@ -74,6 +97,7 @@
       id="composer"
       rows="1"
       [placeholder]="placeholder()"
+      [disabled]="!!store.readOnly()"
       [value]="draft()"
       (input)="draft.set(value($event))"
       (keydown)="keydown($event)"

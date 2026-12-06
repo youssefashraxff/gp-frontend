@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { environment } from '../environments/environment';
 import { ChatView } from './research/chat-view';
 import { Island } from './research/island';
+import { Conversation } from './research/research.model';
 import { ResearchStore } from './research/research.store';
 import { SidePanel } from './research/side-panel';
 import { Avatar } from './ui/avatar';
@@ -53,10 +54,14 @@ export class App {
   ];
 
   protected readonly title = computed(() => {
+    const open = this.store.conversation();
+    if (open) return open.title;
     const c = this.store.concept();
     return c ? c.input.site.name || 'Pinned site' : 'New research';
   });
   protected readonly subtitle = computed(() => {
+    const open = this.store.conversation();
+    if (open) return open.subtitle;
     const c = this.store.concept();
     if (!c) return 'Phase 1 · Research';
     return `${c.input.site.lat.toFixed(4)}, ${c.input.site.lng.toFixed(4)}`;
@@ -73,6 +78,11 @@ export class App {
     effect(() => {
       if (this.store.selectedSource()) this.layout.rightOpen.set(true);
     });
+  }
+
+  protected chatStatus(c: Conversation) {
+    const n = c.escalations.length;
+    return n ? `${n} ${n === 1 ? 'question' : 'questions'} for you` : 'Research done';
   }
 
   protected openLibrary(tab: 'sources' | 'documents') {

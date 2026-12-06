@@ -88,6 +88,17 @@
   overflow-wrap: anywhere;
 }
 
+// Cards of one assistant turn sit close together, like one answer.
+.msg--follow {
+  margin-top: calc(-1 * var(--space-3));
+}
+
+.say .who {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
 .say {
   display: flex;
   align-items: flex-start;

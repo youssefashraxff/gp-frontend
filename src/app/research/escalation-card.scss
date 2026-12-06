@@ -3,29 +3,27 @@
   margin-left: calc(var(--avatar-sm) + var(--space-3));
 }
 
-// The one place the chat asks for you: the only block that floats (a soft shadow), with a header band.
 .question {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: var(--space-3);
+  padding: var(--space-5);
   border-radius: var(--radius-lg);
   background: var(--surface-1);
   box-shadow:
-    0 0 0 var(--hairline) var(--border-control),
+    0 0 0 1.5px var(--accent),
     var(--shadow-2);
 }
 
 .who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-2) var(--space-5);
-  background: var(--accent-bg);
   color: var(--accent-text);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--track-label);
 }
 
 .dot {
@@ -42,23 +40,10 @@
   }
 }
 
-.ask,
-.context,
-.choices,
-.hints {
-  margin-inline: var(--space-5);
-}
-
-.ask {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-block: var(--space-5) var(--space-4);
-}
-
 h2 {
   margin: 0;
-  font-size: var(--text-2xl);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-title);
   letter-spacing: var(--track-title);
@@ -72,64 +57,90 @@ h2 {
 }
 
 .hint {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
 }
 
-// What the agents found, side by side: the conflict is the reason for the question.
 .context {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-20) * 3), 1fr));
-  margin-bottom: var(--space-5);
+  margin: 0;
   padding: 0;
   list-style: none;
   border-radius: var(--radius-md);
-  box-shadow: var(--frame);
-  overflow: hidden;
+  background: var(--bg);
 
   li {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-1);
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
     padding: var(--space-3) var(--space-4);
-    background: var(--bg);
 
     & + li {
-      border-left: var(--hairline) solid var(--border);
+      border-top: 1px solid var(--border);
     }
   }
-
-  app-source-button {
-    margin-top: var(--space-1);
-  }
-}
-
-.label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
 }
 
 .claim {
   font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
+}
+
+.label {
+  margin-right: var(--space-1);
+  color: var(--text-muted);
+  font-weight: var(--weight-regular);
+}
+
+.off {
+  margin-inline-start: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  input {
+    flex: 1 1 20ch;
+    min-width: 0;
+    min-height: var(--control-md);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-full);
+    background: var(--surface-1);
+    font: inherit;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      background: var(--bg);
+      cursor: not-allowed;
+    }
+  }
 }
 
 .choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-bottom: var(--space-5);
-}
 
-.hints {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-bottom: var(--space-5);
-  margin-inline: 0;
-  padding: var(--space-3) var(--space-5) 0;
-  border-top: var(--hairline) solid var(--border);
+  // Choices are sentences: wrap them instead of overflowing on small screens.
+  .btn {
+    max-width: 100%;
+    padding-block: var(--space-2);
+    white-space: normal;
+    text-align: start;
+  }
 }
 
 .answered {
@@ -149,14 +160,5 @@ h2 {
 @media (max-width: 640px) {
   :host {
     margin-left: 0;
-  }
-
-  h2 {
-    font-size: var(--text-xl);
-  }
-
-  .context li + li {
-    border-left: 0;
-    border-top: var(--hairline) solid var(--border);
   }
 }

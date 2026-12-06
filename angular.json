@@ -84,7 +84,8 @@
               "buildTarget": "gp-frontend:build:local"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": { "open": true }
         },
         "test": {
           "builder": "@angular/build:unit-test"

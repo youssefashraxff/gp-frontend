@@ -1,27 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Fact } from './research.model';
+import { domainOf, Fact, factSource, SourceView } from './research.model';
 import { ResearchStore } from './research.store';
 
-/** The source behind one fact. Opens it in the Sources tab (every claim links to its source). */
+/** The source behind one claim. Opens it in the Sources tab (every claim links to its source). */
 @Component({
   selector: 'app-source-button',
   template: `
     <button
       type="button"
       [attr.aria-pressed]="selected()"
-      [attr.aria-label]="'Source ' + (no() ?? '') + ': ' + title() + ', for ' + fact().label"
-      [title]="title()"
-      (click)="store.selectedSource.set({ fact: fact(), from: from() })"
+      [attr.aria-label]="'Source: ' + view().title + (view().date ? ', ' + view().date : '')"
+      [title]="view().title"
+      (click)="store.selectedSource.set(view())"
     >
-      @if (no(); as n) {
-        <span class="no" aria-hidden="true">{{ n }}</span>
-      } @else {
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-          <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-        </svg>
-      }
-      <span class="title">{{ title() }}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+      </svg>
+      <span>{{ compact() ? domain() || view().id : view().title }}</span>
     </button>
   `,
   styles: `
@@ -30,48 +26,28 @@ import { ResearchStore } from './research.store';
       max-width: 100%;
       min-width: 0;
     }
-    /* A numbered reference, like a footnote in a technical report. */
     button {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
-      max-width: min(30ch, 100%);
+      gap: var(--space-1);
+      max-width: min(28ch, 100%);
       min-height: var(--control-sm);
-      padding: 0 var(--space-3) 0 var(--space-1);
+      padding: 0 var(--space-3);
       border: 0;
       border-radius: var(--radius-full);
-      background: var(--surface-1);
-      box-shadow: inset 0 0 0 var(--hairline) var(--border-control);
+      background: var(--bg);
+      box-shadow: inset 0 0 0 1px var(--border);
       color: var(--text-muted);
       font-size: var(--text-xs);
       font-weight: var(--weight-medium);
-      transition:
-        box-shadow var(--dur-instant) var(--ease-out),
-        background-color var(--dur-instant) var(--ease-out);
+      transition: box-shadow var(--dur-instant) var(--ease-out);
     }
     button[aria-pressed='true'] {
-      box-shadow: inset 0 0 0 var(--hairline) var(--accent);
+      box-shadow: inset 0 0 0 1.5px var(--accent);
       background: var(--accent-bg);
       color: var(--accent-text);
     }
-    .no {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: var(--icon-md);
-      height: var(--icon-md);
-      padding: 0 var(--space-1);
-      border-radius: var(--radius-full);
-      background: var(--surface-2);
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-    button[aria-pressed='true'] .no {
-      background: var(--accent);
-      color: var(--on-accent);
-    }
-    .title {
+    span {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -79,7 +55,6 @@ import { ResearchStore } from './research.store';
     svg {
       width: var(--icon-sm);
       height: var(--icon-sm);
-      margin-left: var(--space-1);
       flex: none;
       fill: none;
       stroke: currentColor;
@@ -88,23 +63,23 @@ import { ResearchStore } from './research.store';
     }
     @media (hover: hover) and (pointer: fine) {
       button:hover {
-        box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+        box-shadow: inset 0 0 0 1px var(--border-strong);
       }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SourceButton {
-  readonly fact = input.required<Fact>();
+  /** Pass a `source`, or a schema `fact` and the card it is `from`. */
+  readonly source = input<SourceView>();
+  readonly fact = input<Fact>();
   readonly from = input('');
+  /** Show the source's domain instead of its title (the title stays in the tooltip). */
+  readonly compact = input(false);
   protected readonly store = inject(ResearchStore);
-  protected readonly title = computed(
-    () => this.fact().evidence.source.title ?? this.fact().evidence.source.ref,
+  protected readonly view = computed(
+    () => this.source() ?? factSource(this.fact() as Fact, this.from()),
   );
-  protected readonly selected = computed(() => this.store.selectedSource()?.fact === this.fact());
-  /** Its number in the Sources list (1-based), or null for facts outside the findings. */
-  protected readonly no = computed(() => {
-    const i = this.store.sources().findIndex((s) => s.fact === this.fact());
-    return i < 0 ? null : i + 1;
-  });
+  protected readonly domain = computed(() => domainOf(this.view().url));
+  protected readonly selected = computed(() => this.store.selectedSource()?.id === this.view().id);
 }

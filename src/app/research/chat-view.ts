@@ -13,15 +13,30 @@ import { Avatar } from '../ui/avatar';
 import { EscalationCard } from './escalation-card';
 import { MsgFindings } from './msg-findings';
 import { MsgRecs } from './msg-recs';
+import { MsgClaims, MsgGaps, MsgMarketGaps, MsgResult } from './msg-result';
 import { MsgReport } from './msg-report';
 import { MsgRun } from './msg-run';
 import { MsgSite } from './msg-site';
+import { MsgSteps } from './msg-step';
 import { ResearchStore } from './research.store';
 
 /** The chat: the main interface. Messages are text or one of the research components. */
 @Component({
   selector: 'app-chat-view',
-  imports: [Avatar, EscalationCard, MsgSite, MsgRun, MsgFindings, MsgReport, MsgRecs],
+  imports: [
+    Avatar,
+    EscalationCard,
+    MsgSite,
+    MsgRun,
+    MsgSteps,
+    MsgFindings,
+    MsgResult,
+    MsgClaims,
+    MsgGaps,
+    MsgMarketGaps,
+    MsgReport,
+    MsgRecs,
+  ],
   templateUrl: './chat-view.html',
   styleUrl: './chat-view.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +49,8 @@ export class ChatView {
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
 
   protected readonly placeholder = computed(() => {
+    const off = this.store.readOnly();
+    if (off) return off;
     if (this.store.escalation()) return 'Type your answer…';
     if (!this.store.concept()) return 'Enter a place, or drop the pin on the map';
     return 'Ask about this site…';

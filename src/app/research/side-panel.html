@@ -27,54 +27,70 @@
 
 @if (tab() === 'sources') {
   <div id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="panel">
-    @if (sel(); as s) {
-      <article class="detail" aria-live="polite">
-        <p class="eyebrow">{{ s.from }} · {{ s.fact.evidence.fact_type }}</p>
-        <h2>{{ s.fact.evidence.source.title || s.fact.evidence.source.ref }}</h2>
-        <dl>
-          <div>
-            <dt>Claim</dt>
-            <dd>{{ s.fact.label }}: {{ format(s.fact) }}</dd>
-          </div>
-          <div>
-            <dt>Source</dt>
-            <dd class="ref mono">{{ s.fact.evidence.source.ref }}</dd>
-          </div>
-          <div>
-            <dt>Retrieved</dt>
-            <dd class="mono">{{ s.fact.evidence.retrieved_at.slice(0, 16).replace('T', ' ') }}</dd>
-          </div>
-        </dl>
-        @if (isUrl(s.fact.evidence.source.ref)) {
-          <a
-            class="btn btn--primary"
-            [href]="s.fact.evidence.source.ref"
-            target="_blank"
-            rel="noopener"
-          >
-            Open original
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M8 16L16 8M9 8h7v7" />
-            </svg>
-            <span class="sr-only">(opens in a new tab)</span>
-          </a>
-        }
-      </article>
-    }
-
     @if (store.sources().length) {
-      <h3>All sources</h3>
-      @for (g of groups(); track g.from) {
-        <section class="group" [attr.aria-label]="g.from">
-          <h4>{{ g.from }}</h4>
-          <ul class="all">
-            @for (s of g.items; track $index) {
-              <li>
-                <app-source-button [fact]="s.fact" [from]="s.from" />
-                <span class="for">{{ s.fact.label }}</span>
-              </li>
-            }
-          </ul>
+      @for (g of groups(); track g.code) {
+        @let open = opened().has(g.code);
+        <section class="group">
+          <h3 class="group-head">
+            <button
+              type="button"
+              [attr.aria-expanded]="open"
+              [attr.aria-controls]="'srcs-' + (g.code || 'other')"
+              (click)="toggle(g.code)"
+            >
+              <span class="group-name">{{ g.name }}</span>
+              <span class="count">{{ g.items.length }}</span>
+              <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          </h3>
+          @if (open) {
+            <ul class="rows" [id]="'srcs-' + (g.code || 'other')">
+              @for (s of g.items; track s.id) {
+                @let shown = expanded() === s.id;
+                <li [attr.data-src]="s.id" [class.on]="sel()?.id === s.id">
+                  <div class="line">
+                    @if (s.url) {
+                      <a dir="auto" [href]="s.url" target="_blank" rel="noopener noreferrer"
+                        >{{ s.title }}<span class="sr-only"> (opens in a new tab)</span></a
+                      >
+                    } @else {
+                      <span class="name" dir="auto">{{ s.title }}</span>
+                    }
+                    <button
+                      type="button"
+                      class="peek"
+                      [attr.aria-expanded]="shown"
+                      [attr.aria-label]="(shown ? 'Hide' : 'Show') + ' snippet: ' + s.title"
+                      (click)="expanded.set(shown ? null : s.id)"
+                    >
+                      <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="sub">
+                    @if (domain(s.url); as d) {
+                      <span>{{ d }}</span>
+                    }
+                    @if (s.date) {
+                      <span>{{ s.date }}</span>
+                    } @else {
+                      <span class="tag">Undated</span>
+                    }
+                    @if (weak(s.url); as w) {
+                      <span class="tag">{{ w }}</span>
+                    }
+                  </p>
+                  @if (shown) {
+                    <blockquote dir="auto">{{ s.snippet || 'No snippet.' }}</blockquote>
+                    <p class="sub" dir="auto">From {{ s.from }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
         </section>
       }
     } @else {

@@ -44,7 +44,23 @@
             <span class="item-meta">{{ studyStatus() }}</span>
           </span>
         </a>
-      } @else {
+      }
+      @for (c of store.chats(); track c.id) {
+        <button
+          type="button"
+          class="item item--study"
+          [attr.aria-current]="store.conversation()?.id === c.id ? 'page' : null"
+          [title]="c.title"
+          (click)="store.open(c)"
+        >
+          <span class="study-dot" [attr.data-mode]="c.escalations.length ? 'needs' : 'done'"></span>
+          <span class="text item-text">
+            <span class="item-name">{{ c.title }}</span>
+            <span class="item-meta">{{ chatStatus(c) }}</span>
+          </span>
+        </button>
+      }
+      @if (!store.concept() && !store.chats().length) {
         <p class="studies-empty text">Your studies appear here.</p>
       }
     </section>

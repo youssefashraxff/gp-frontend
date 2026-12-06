@@ -15,11 +15,13 @@ import {
   AGENTS,
   AgentStates,
   applyProgress,
+  Conversation,
   DEPENDENTS,
+  factSource,
   initialAgentStates,
   Message,
   SiteDraft,
-  SourcedFact,
+  SourceView,
 } from './research.model';
 
 let nextId = 0;
@@ -47,8 +49,15 @@ export class ResearchStore {
   readonly rerunning = signal<AgentField[]>([]);
   readonly chosenType = signal<string | null>(null);
   readonly error = signal<string | null>(null);
-  readonly selectedSource = signal<SourcedFact | null>(null);
+  readonly selectedSource = signal<SourceView | null>(null);
   readonly panelTab = signal<'sources' | 'documents'>('sources');
+  /** Saved conversations in the chat list, and the one that is open. */
+  readonly chats = signal<Conversation[]>([]);
+  readonly conversation = signal<Conversation | null>(null);
+  readonly result = computed(() => this.conversation()?.result ?? null);
+  readonly documents = computed(() => this.conversation()?.documents ?? []);
+  /** Why answering is off in the open conversation, or null. */
+  readonly readOnly = computed(() => this.conversation()?.readOnly ?? null);
 
   readonly running = computed(() => {
     const s = this.phaseStatus();
@@ -61,12 +70,14 @@ export class ResearchStore {
       ).length,
   );
 
-  /** Every fact in the findings, in agent order: the Sources tab. */
-  readonly sources = computed<SourcedFact[]>(() =>
-    AGENTS.flatMap((a) =>
-      (this.output(a.field)?.facts ?? []).map((fact) => ({ fact, from: a.label })),
+  /** Every source in the conversation and the findings, in order: the Sources tab. */
+  readonly sources = computed<SourceView[]>(() => [
+    ...(this.conversation()?.sources ?? []),
+    ...AGENTS.flatMap((a) =>
+      (this.output(a.field)?.facts ?? []).map((fact) => factSource(fact, a.label)),
     ),
-  );
+  ]);
+  readonly sourceById = computed(() => new Map(this.sources().map((s) => [s.id, s])));
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sub?.unsubscribe());
@@ -81,10 +92,30 @@ export class ResearchStore {
   recommended = () =>
     (this.fields()?.['recommended_business_types'] as RecommendedBusinessType[] | undefined) ?? [];
 
+  /** The question for an escalation message, or null once it is answered. */
+  question(escalationId: string) {
+    const e = this.escalation();
+    if (e?.escalation_id === escalationId) return e;
+    if (this.answers()[escalationId]) return null;
+    return this.conversation()?.escalations.find((x) => x.escalation_id === escalationId) ?? null;
+  }
+
+  /** Adds a conversation to the chat list and opens it. */
+  addChat(c: Conversation) {
+    this.chats.update((cs) => [...cs.filter((x) => x.id !== c.id), c]);
+    this.open(c);
+  }
+
+  open(c: Conversation) {
+    this.reset();
+    this.conversation.set(c);
+    for (const m of c.messages) this.add(m);
+  }
+
   /** The composer. What a message means depends on where the conversation is. */
   send(raw: string) {
     const text = raw.trim();
-    if (!text) return;
+    if (!text || this.readOnly()) return;
     if (this.escalation()) return this.answer(text);
     this.add({ role: 'user', text });
     if (!this.concept()) {
@@ -148,7 +179,7 @@ export class ResearchStore {
     const c = this.concept();
     const e = this.escalation();
     const value = text.trim();
-    if (!c || !e || !value) return;
+    if (!c || !e || !value || this.readOnly()) return;
     this.add({ role: 'user', text: value });
     this.answering.set(true);
     this.api.answer(c.concept_id, e.escalation_id, value).subscribe({
@@ -200,6 +231,7 @@ export class ResearchStore {
 
   reset() {
     this.sub?.unsubscribe();
+    this.conversation.set(null);
     this.messages.set([]);
     this.concept.set(null);
     this.phaseStatus.set(null);
