@@ -140,19 +140,27 @@ export function replayRun(run: Run): Conversation {
     text: '',
     ...extra,
   });
-  // Read order: what was found, what needs the user, the evidence, what is missing, how.
+  // Read order: the summary, what the market lacks, each section, what is missing, how, then questions.
   const messages: Omit<Message, 'id'>[] = [
     { role: 'user', text: run.task },
     ...(result
       ? [
           say('result'),
-          ...escalations.map((e) => say('question', { escalationId: e.escalation_id })),
           ...(result.marketGaps.length ? [say('market-gaps')] : []),
           say('claims'),
           say('gaps'),
         ]
       : []),
     say('steps', { steps }),
+    // Last: what needs the user, once they've read what was found.
+    ...escalations.map((e, i) =>
+      say('question', {
+        escalationId: e.escalation_id,
+        text: i
+          ? ''
+          : `${escalations.length === 1 ? 'One question' : `${escalations.length} questions`} for you before the next phase.`,
+      }),
+    ),
   ];
 
   return {

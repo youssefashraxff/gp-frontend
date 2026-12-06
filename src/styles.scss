@@ -157,3 +157,8 @@ a {
     transition-duration: 0.01ms !important;
   }
 }
+
+// Sections the overview jumps to stop a little below the top edge, not flush against it.
+.thread :is(section, article) {
+  scroll-margin-top: var(--space-6);
+}

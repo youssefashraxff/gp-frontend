@@ -1,37 +1,43 @@
 // GP design tokens: "Modern workbench" (docs/design/direction.md).
 // Components use only these, never raw hex, px or ms.
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
-  // Neutrals: true greys, like current chat apps. Content is the hero; chrome stays quiet.
-  --bg: #f9f9f9; // sidebar, inner wells
-  --surface-1: #ffffff; // chat, blocks, inspector
-  --surface-2: #f4f4f4; // fills: your messages, secondary buttons
-  --surface-3: #ececec; // hover and selected rows
-  --border: #ececec; // soft lines inside and around blocks
-  --border-control: #dcdcdc; // outline buttons and chips (their label identifies them)
-  --border-strong: #8a8a8a; // 3.3:1 on --bg: form inputs and marks
-  --text: #0d0d0d;
-  --text-muted: #5d5d5d; // 6.2:1 on --bg, 5.6:1 on --surface-3
-  --text-subtle: #8a8a8a; // non-text marks only (3:1 floor); never text
-  --focus-ring: #0d0d0d;
+  // Dark mode, like ChatGPT/Claude at night: near-black greys, content is the hero, chrome quiet.
+  --bg: #171717; // sidebar, inner wells
+  --surface-1: #212121; // chat, blocks, inspector
+  --surface-2: #2c2c2c; // fills: your messages, secondary buttons
+  --surface-3: #363636; // hover and selected rows
+  --border: #2f2f2f; // soft lines inside and around blocks
+  --border-control: #444444; // outline buttons and chips (their label identifies them)
+  --border-strong: #8a8a8a; // 4.7:1 on --surface-1: form inputs and marks
+  --text: #ececec; // 13.6:1 on --surface-1
+  --text-muted: #a3a3a3; // 6.4:1 on --surface-1, 4.8:1 on --surface-3
+  --text-subtle: #6b6b6b; // non-text marks only; never text
+  --focus-ring: #ececec;
 
-  // No brand colour, like ChatGPT: "accent" is ink. Emphasis comes from black vs grey,
-  // weight and space. The only hue left is red, and only for errors.
-  --accent: #0d0d0d; // primary buttons, live, "needs you" marks; white on it 19:1
-  --accent-rgb: 13 13 13; // for rgb(var(--accent-rgb) / alpha)
-  --accent-hover: #2f2f2f;
-  --accent-text: #0d0d0d;
-  --accent-bg: #f4f4f4; // tint for selected items and "needs you"
-  --on-accent: #ffffff;
+  // "Accent" stays ink (here: light), as before: primary buttons are white on dark.
+  --accent: #ececec; // primary buttons, live marks; dark text on it 15:1
+  --accent-rgb: 236 236 236; // for rgb(var(--accent-rgb) / alpha)
+  --accent-hover: #ffffff;
+  --accent-text: #ececec;
+  --accent-bg: #2c2c2c; // tint for selected items
+  --on-accent: #171717;
+
+  // The one secondary colour, used sparingly: what waits for the user (questions), the market
+  // gaps, and the selected tab. Warm sand, for a coastal brief. Never for body text or fills.
+  --highlight: #e8b04b;
+  --highlight-rgb: 232 176 75;
+  --highlight-text: #f0c16e; // 9.6:1 on --surface-1
+  --highlight-bg: rgb(232 176 75 / 0.12);
 
   // Primary action = accent.
   --primary: var(--accent);
   --primary-hover: var(--accent-hover);
   --on-primary: var(--on-accent);
 
-  --danger: #b42318;
-  --danger-bg: #fdecea;
+  --danger: #f97066;
+  --danger-bg: rgb(249 112 102 / 0.12);
 
   // Spacing (4px base)
   --space-1: 4px;
@@ -68,11 +74,11 @@
   --radius-full: 9999px;
 
   // Elevation: soft lines on blocks; shadows only on what floats (composer, sheets, popovers).
-  --shadow-rgb: 13 13 13;
+  --shadow-rgb: 0 0 0;
   --frame: 0 0 0 var(--hairline) var(--border); // a block's outline, drawn without layout shift
-  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
-  --shadow-2: 0 4px 16px rgb(var(--shadow-rgb) / 0.06), 0 1px 3px rgb(var(--shadow-rgb) / 0.05);
-  --shadow-3: 0 16px 40px rgb(var(--shadow-rgb) / 0.12), 0 4px 12px rgb(var(--shadow-rgb) / 0.08);
+  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.3);
+  --shadow-2: 0 4px 16px rgb(var(--shadow-rgb) / 0.35), 0 1px 3px rgb(var(--shadow-rgb) / 0.3);
+  --shadow-3: 0 16px 40px rgb(var(--shadow-rgb) / 0.5), 0 4px 12px rgb(var(--shadow-rgb) / 0.4);
 
   // Type: Geist for UI, Geist Mono for numbers, coordinates and source refs.
   // A current, engineered grotesk with a matching mono; Noto Sans Arabic for Egyptian place names.

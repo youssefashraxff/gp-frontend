@@ -50,6 +50,8 @@ export class ResearchStore {
   readonly chosenType = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly selectedSource = signal<SourceView | null>(null);
+  /** A result section the overview asked to open: its id, and when (so the same one can reopen). */
+  readonly reveal = signal<{ id: string; at: number } | null>(null);
   readonly panelTab = signal<'sources' | 'documents'>('sources');
   /** Saved conversations in the chat list, and the one that is open. */
   readonly chats = signal<Conversation[]>([]);
@@ -80,6 +82,18 @@ export class ResearchStore {
   readonly sourceById = computed(() => new Map(this.sources().map((s) => [s.id, s])));
   /** Each source's number in the Sources list (1-based), like a footnote. */
   readonly sourceNo = computed(() => new Map(this.sources().map((s, i) => [s.id, i + 1])));
+
+  /** Opens a result section (cards listen to `reveal`) and scrolls it into view. */
+  jumpTo(id: string) {
+    this.reveal.set({ id, at: Date.now() });
+    requestAnimationFrame(() => {
+      const el = document.getElementById(id);
+      (el?.closest('section, article') ?? el)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sub?.unsubscribe());

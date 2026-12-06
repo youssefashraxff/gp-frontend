@@ -23,7 +23,9 @@ import { ResearchStore } from './research.store';
           <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
         </svg>
       }
-      <span class="title" dir="auto">{{ compact() ? domain() || view().title : view().title }}</span>
+      <span class="title" dir="auto">{{
+        compact() ? domain() || view().title : view().title
+      }}</span>
     </button>
   `,
   styles: `

@@ -100,20 +100,18 @@
 
 .tile {
   display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
   padding: var(--space-3);
+  border: 0;
   border-radius: var(--radius-md);
   background: var(--bg);
+  color: var(--text);
+  text-align: start;
+  transition: background-color var(--dur-instant) var(--ease-out);
 
-  dt {
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-medium);
-  }
-
-  dd {
-    margin: 0;
+  .n {
     font-family: var(--font-display);
     font-size: var(--text-2xl);
     font-weight: var(--weight-semibold);
@@ -121,14 +119,65 @@
     font-variant-numeric: tabular-nums;
   }
 
-  &--accent {
-    background: var(--accent-bg);
-    box-shadow: inset 0 0 0 1.5px var(--accent);
+  .l {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
 
-    dt,
-    dd {
-      color: var(--accent-text);
+  // The one coloured tile: what waits for the user.
+  &--accent {
+    background: var(--highlight-bg);
+    box-shadow: inset 0 0 0 var(--hairline) var(--highlight);
+
+    .n,
+    .l {
+      color: var(--highlight-text);
     }
+  }
+}
+
+// Section shortcuts: each opens its row in the findings sheet.
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  box-shadow: inset 0 0 0 var(--hairline) var(--border-control);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: box-shadow var(--dur-instant) var(--ease-out);
+
+  .c {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover {
+    background: var(--surface-3);
+  }
+
+  .tile--accent:hover {
+    background: var(--highlight-bg);
+    box-shadow: inset 0 0 0 1.5px var(--highlight);
+  }
+
+  .chip:hover {
+    box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
   }
 }
 
@@ -245,6 +294,11 @@ h4 {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
+
+  &--hl {
+    background: var(--highlight-bg);
+    color: var(--highlight-text);
+  }
 
   &--weak {
     background: var(--surface-2);

@@ -1,10 +1,41 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { bySection, humanize, numberParts, sectionOf } from './research.model';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { bySection, Claim, humanize, numberParts, sectionOf, SourceView } from './research.model';
 import { ResearchStore } from './research.store';
 import { SourceButton } from './source-button';
 
 const CHEVRON = 'M9 6l6 6-6 6';
+
+/** Each fact joins the section of its first known source; numbers split out for emphasis. */
+function claimGroups(claims: Claim[], byId: Map<string, SourceView>) {
+  const facts = claims.map((c) => {
+    const sources = c.sourceIds.flatMap((id) => byId.get(id) ?? []);
+    return {
+      parts: numberParts(c.text),
+      sources,
+      missing: c.sourceIds.filter((id) => !byId.has(id)),
+      section: sources.find((s) => s.section)?.section ?? '',
+      date: c.asOf ?? sources.find((s) => s.date)?.date ?? null,
+    };
+  });
+  return bySection(facts, (f) => f.section);
+}
+
+/** Opens a folded card when the overview asks for it (`store.reveal`). */
+function openOn(store: ResearchStore, id: (target: string) => boolean, open: () => void) {
+  effect(() => {
+    const r = store.reveal();
+    if (r && id(r.id)) untracked(open);
+  });
+}
 
 /** E5 overview: the headline, a short summary, and the numbers that matter as tiles. */
 @Component({
@@ -25,28 +56,46 @@ const CHEVRON = 'M9 6l6 6-6 6';
             {{ more() ? 'Show less' : 'Show more' }}
           </button>
         }
-        <dl class="tiles">
-          <div class="tile">
-            <dt>Facts</dt>
-            <dd>{{ r.claims.length }}</dd>
-          </div>
-          <div class="tile">
-            <dt>Sources</dt>
-            <dd>{{ store.sources().length }}</dd>
-          </div>
-          <div class="tile tile--accent">
-            <dt>Needs your answer</dt>
-            <dd>{{ r.questions }}</dd>
-          </div>
-          <div class="tile">
-            <dt>Market gaps</dt>
-            <dd>{{ r.marketGaps.length }}</dd>
-          </div>
-          <div class="tile">
-            <dt>Research gaps</dt>
-            <dd>{{ r.gaps.length }}</dd>
-          </div>
-        </dl>
+        <!-- Each number opens its section below: the overview is the table of contents. -->
+        <nav class="tiles" aria-label="Go to a part of the result">
+          @if (r.marketGaps.length) {
+            <button type="button" class="tile" (click)="store.jumpTo('mgaps')">
+              <span class="n">{{ r.marketGaps.length }}</span>
+              <span class="l">Market gaps</span>
+            </button>
+          }
+          <button type="button" class="tile" (click)="store.jumpTo('findings')">
+            <span class="n">{{ r.claims.length }}</span>
+            <span class="l">Facts</span>
+          </button>
+          <button type="button" class="tile" (click)="store.jumpTo('rgaps')">
+            <span class="n">{{ r.gaps.length }}</span>
+            <span class="l">Research gaps</span>
+          </button>
+          <button type="button" class="tile" (click)="openSources()">
+            <span class="n">{{ store.sources().length }}</span>
+            <span class="l">Sources</span>
+          </button>
+          @if (r.questions) {
+            <button type="button" class="tile tile--accent" (click)="toQuestions()">
+              <span class="n">{{ r.questions }}</span>
+              <span class="l">Need your answer</span>
+            </button>
+          }
+        </nav>
+        @if (sections().length) {
+          <nav class="sections" aria-label="Sections">
+            @for (g of sections(); track g.code) {
+              <button
+                type="button"
+                class="chip"
+                (click)="store.jumpTo('sec-' + (g.code || 'other'))"
+              >
+                {{ g.name }} <span class="c">{{ g.items.length }}</span>
+              </button>
+            }
+          </nav>
+        }
       </section>
     }
   `,
@@ -55,6 +104,19 @@ const CHEVRON = 'M9 6l6 6-6 6';
 })
 export class MsgResult {
   protected readonly store = inject(ResearchStore);
+  protected readonly sections = computed(() =>
+    claimGroups(this.store.result()?.claims ?? [], this.store.sourceById()),
+  );
+
+  protected openSources() {
+    this.store.panelTab.set('sources');
+    this.store.jumpTo('panel-sources');
+  }
+
+  protected toQuestions() {
+    const first = this.store.messages().find((m) => m.kind === 'question');
+    if (first?.escalationId) this.store.jumpTo('q-' + first.escalationId);
+  }
   protected readonly more = signal(false);
   protected readonly agent = computed(() => humanize(this.store.result()?.agent ?? 'research'));
   /** The summary's first sentence is the headline; the rest is the explanation. */
@@ -94,17 +156,21 @@ const SECTION_ICONS: Record<string, string> = {
         }
       }
     </ng-template>
-    <div class="sheet">
+    <div class="sheet" id="findings">
       @for (g of groups(); track g.code) {
         @let open = opened().has(g.code);
         @let first = g.items[0];
-        <article class="row" [attr.aria-labelledby]="'sec-' + (g.code || 'other')">
+        <article
+          class="row"
+          [id]="'sec-' + (g.code || 'other')"
+          [attr.aria-labelledby]="'sec-h-' + (g.code || 'other')"
+        >
           <div class="lead">
             <header>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path [attr.d]="icons[g.code] ?? icons['']" />
               </svg>
-              <h3 [id]="'sec-' + (g.code || 'other')">{{ g.name }}</h3>
+              <h3 [id]="'sec-h-' + (g.code || 'other')">{{ g.name }}</h3>
             </header>
             @if (g.hero; as h) {
               <p class="hero">
@@ -182,25 +248,24 @@ export class MsgClaims {
   protected readonly icons = SECTION_ICONS;
   protected readonly opened = signal(new Set<string>());
 
-  /** Each fact joins the section of its first known source; numbers split out for emphasis. */
-  protected readonly groups = computed(() => {
-    const byId = this.store.sourceById();
-    const facts = (this.store.result()?.claims ?? []).map((c) => {
-      const sources = c.sourceIds.flatMap((id) => byId.get(id) ?? []);
-      return {
-        parts: numberParts(c.text),
-        sources,
-        missing: c.sourceIds.filter((id) => !byId.has(id)),
-        section: sources.find((s) => s.section)?.section ?? '',
-        date: c.asOf ?? sources.find((s) => s.date)?.date ?? null,
-      };
-    });
+  protected readonly groups = computed(() =>
     // The row's big number: the first number in its first fact, as in the agent rows.
-    return bySection(facts, (f) => f.section).map((g) => ({
+    claimGroups(this.store.result()?.claims ?? [], this.store.sourceById()).map((g) => ({
       ...g,
       hero: g.items[0].parts.find((p) => p.num)?.text ?? null,
-    }));
-  });
+    })),
+  );
+
+  constructor() {
+    openOn(
+      this.store,
+      (id) => id.startsWith('sec-'),
+      () => {
+        const code = this.store.reveal()!.id.slice(4);
+        this.opened.update((s) => new Set(s).add(code === 'other' ? '' : code));
+      },
+    );
+  }
 
   protected toggle(code: string) {
     this.opened.update((s) => {
@@ -216,7 +281,7 @@ export class MsgClaims {
   selector: 'app-msg-gaps',
   template: `
     @if (store.result(); as r) {
-      <section class="card card--tight" aria-labelledby="gaps-title">
+      <section class="card card--tight" id="rgaps" aria-labelledby="gaps-title">
         <h3 class="head">
           <button
             type="button"
@@ -259,6 +324,14 @@ export class MsgGaps {
   protected readonly store = inject(ResearchStore);
   protected readonly chevron = CHEVRON;
   protected readonly open = signal(false);
+
+  constructor() {
+    openOn(
+      this.store,
+      (id) => id === 'rgaps',
+      () => this.open.set(true),
+    );
+  }
   protected readonly groups = computed(() =>
     bySection(this.store.result()?.gaps ?? [], (g) => sectionOf(g.id ?? '')),
   );
@@ -270,7 +343,7 @@ export class MsgGaps {
   imports: [SourceButton],
   template: `
     @if (store.result(); as r) {
-      <section class="card card--tight" aria-labelledby="mgaps-title">
+      <section class="card card--tight" id="mgaps" aria-labelledby="mgaps-title">
         <h3 class="head">
           <button
             type="button"
@@ -292,7 +365,7 @@ export class MsgGaps {
           <ul class="facts">
             @for (g of items(); track $index) {
               <li>
-                <span class="tag">{{ g.type }}</span>
+                <span class="tag tag--hl">{{ g.type }}</span>
                 <p class="claim" dir="auto">{{ g.missing }}</p>
                 <p class="basis" dir="auto">{{ g.basis }}</p>
                 @if (g.sources.length) {
@@ -316,6 +389,14 @@ export class MsgMarketGaps {
   protected readonly store = inject(ResearchStore);
   protected readonly chevron = CHEVRON;
   protected readonly open = signal(true);
+
+  constructor() {
+    openOn(
+      this.store,
+      (id) => id === 'mgaps',
+      () => this.open.set(true),
+    );
+  }
   protected readonly items = computed(() => {
     const byId = this.store.sourceById();
     return (this.store.result()?.marketGaps ?? []).map((g) => ({
