@@ -39,6 +39,9 @@ interface Synthesis {
 }
 
 export const RUN_URL = 'runs/market-run.json';
+// The phase's results as the backend exports them (GET /concept/{id}/phase/{phase}/pdf),
+// rendered from this run with app/shared/pdf.py for the static preview.
+const PDF_URL = 'runs/market-research.pdf';
 /** "Site: Heaven Beach resort, Ain Sokhna (Galala …) (29.48, 32.42)\n…" → "Heaven Beach resort, Ain Sokhna". */
 export const siteName = (task: string) =>
   /^Site:\s*([^(\n]+)/m
@@ -173,10 +176,10 @@ export function replayRun(run: Run): Conversation {
     result,
     documents: [
       {
-        name: 'Market research run',
-        meta: 'Plan, answers, sources and result',
-        href: RUN_URL,
-        file: 'market-run.json',
+        name: 'Market research results',
+        meta: 'Summary, market gaps, facts, questions and sources',
+        href: PDF_URL,
+        file: 'market-research.pdf',
       },
     ],
     readOnly: 'Recorded run: answering is off',

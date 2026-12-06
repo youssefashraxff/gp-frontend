@@ -26,6 +26,8 @@ export class SidePanel {
   protected readonly store = inject(ResearchStore);
   protected readonly tab = inject(ResearchStore).panelTab;
   protected readonly sel = computed(() => this.store.selectedSource());
+  /** "market-research.pdf" → "PDF". */
+  protected readonly ext = (file: string) => file.split('.').pop()?.toUpperCase() ?? '';
   protected readonly no = (id: string) => this.store.sourceNo().get(id) ?? '';
   protected readonly groups = computed(() => bySection(this.store.sources(), (s) => s.section));
   protected readonly opened = signal(new Set<string>());
