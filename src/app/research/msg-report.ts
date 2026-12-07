@@ -17,7 +17,7 @@ import { SourceButton } from './source-button';
           @if (rerunning()) {
             <span class="updating" role="status">Updating…</span>
           } @else if (!editing()) {
-            <button type="button" class="btn" (click)="startEdit()">Edit</button>
+            <button type="button" class="btn btn--outline" (click)="startEdit()">Edit</button>
           }
         </header>
 

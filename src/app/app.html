@@ -2,13 +2,14 @@
 
 <div
   class="shell"
+  [class.menu-open]="layout.menuOpen()"
   [class.rail]="!layout.leftOpen()"
   [class.no-panel]="!layout.rightOpen()"
   [style.--left-w.px]="layout.leftW()"
   [style.--right-w.px]="layout.rightW()"
 >
   <!-- Sidebar -->
-  <nav class="side glass" aria-label="Main">
+  <nav class="side" aria-label="Main" id="sidebar">
     <div class="side-head">
       <app-avatar state="idle" [size]="28" />
       <span class="brand text">Concept</span>
@@ -62,7 +63,10 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path [attr.d]="p.icon" />
             </svg>
-            <span class="text item-name">{{ i + 1 }}. {{ p.name }}</span>
+            <span class="text item-name"
+              ><span class="step-no mono">{{ i + 1 }}</span
+              >{{ p.name }}</span
+            >
             @if (!p.ready) {
               <span class="tag text">Soon</span>
             }
@@ -109,12 +113,34 @@
     }
   </nav>
 
+  <!-- Phones: tapping outside the open drawer closes it -->
+  @if (layout.menuOpen()) {
+    <button
+      type="button"
+      class="scrim"
+      aria-label="Close menu"
+      (click)="layout.menuOpen.set(false)"
+    ></button>
+  }
+
   <!-- Centre: top bar + chat -->
-  <div class="center">
+  <div class="center" [attr.inert]="layout.menuOpen() ? '' : null">
     <header class="topbar">
+      <button
+        type="button"
+        class="icon-btn menu"
+        aria-label="Open menu"
+        aria-controls="sidebar"
+        [attr.aria-expanded]="layout.menuOpen()"
+        (click)="openMenu()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16 M4 12h16 M4 17h16" />
+        </svg>
+      </button>
       <div class="crumb">
         <h1 class="crumb-title">{{ title() }}</h1>
-        <p class="crumb-meta">{{ subtitle() }}</p>
+        <p class="crumb-meta" [class.mono]="!!store.concept()">{{ subtitle() }}</p>
       </div>
       <app-island />
       <button
@@ -138,7 +164,7 @@
 
   <!-- Inspector -->
   <aside
-    class="panel glass"
+    class="panel"
     aria-label="Sources and documents"
     [attr.inert]="layout.rightOpen() ? null : ''"
   >

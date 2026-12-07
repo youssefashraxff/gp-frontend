@@ -12,11 +12,11 @@
 }
 
 :host([data-edge='right']) {
-  right: calc(-1 * var(--space-3)); // sits in the gap between panels
+  right: calc(-1 * var(--space-2)); // straddles the hairline between panels
 }
 
 :host([data-edge='left']) {
-  left: calc(-1 * var(--space-3));
+  left: calc(-1 * var(--space-2));
 }
 
 .grip {

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { formatValue } from './research.model';
+import { formatValue, SourcedFact } from './research.model';
 import { ResearchStore } from './research.store';
 import { SourceButton } from './source-button';
 
@@ -18,6 +18,17 @@ export class SidePanel {
   protected readonly tab = inject(ResearchStore).panelTab;
   protected readonly format = formatValue;
   protected readonly sel = computed(() => this.store.selectedSource());
+
+  /** Sources grouped by the agent that found them, keeping their order (and so their numbers). */
+  protected readonly groups = computed(() => {
+    const out: { from: string; items: SourcedFact[] }[] = [];
+    for (const s of this.store.sources()) {
+      const last = out.at(-1);
+      if (last?.from === s.from) last.items.push(s);
+      else out.push({ from: s.from, items: [s] });
+    }
+    return out;
+  });
 
   protected readonly docs = computed(() => {
     const c = this.store.concept();

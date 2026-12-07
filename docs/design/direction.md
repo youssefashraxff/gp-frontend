@@ -1,58 +1,63 @@
-# Design direction: "Research Island"
+# Design direction: "Modern workbench"
 
-Plan task E1. Written with the ui-craft skill (brief → reference lock → ledger → tokens) before
-any UI code. Tokens live in `src/styles/_tokens.scss`.
+Replaces the first direction ("Research Island", Apple-style). The lead asked for a clean,
+engineered, structured UI (4 Dec 2026), then for it to feel like a current chat app such as
+ChatGPT or Claude, not a legacy tool (5 Dec 2026). Written with the ui-craft skill (brief →
+reference lock → ledger → tokens). Tokens live in `src/styles/_tokens.scss`.
 
 ## Brief
 
-|                 |                                                                                                                                                                                                                                     |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Subject**     | A chat where a team of research agents studies a site in Egypt, live, and asks the expert when the data isn't enough.                                                                                                               |
-| **Audience**    | Concept experts like Ali (check the output, answer questions), later non-experts. Laptop first.                                                                                                                                     |
-| **Job**         | Give a site → follow the research live → answer the questions → trust and edit the findings.                                                                                                                                        |
-| **Feel**        | Calm, precise, alive. **Not** a data dashboard, **not** sci-fi neon.                                                                                                                                                                |
-| **World**       | Apple software craft: Messages, Live Activities, the Dynamic Island, widgets, glass chrome.                                                                                                                                         |
-| **Signature**   | The **3D assistant** (a glossy sphere whose face shows the system's state) and the **Research Island**: a black capsule at the top of the chat, like the Dynamic Island, that shows the live agent and expands into the agent tree. |
-| **Constraints** | Black, white and greys + one orange accent (lead's direction). Angular. Every claim has a source.                                                                                                                                   |
+|                 |                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Subject**     | A chat where a team of research agents studies a site in Egypt, live, and asks the expert when the data isn't enough.          |
+| **Audience**    | Concept experts like Ali (check the output, answer questions), later non-experts. Laptop first, phone must work.               |
+| **Job**         | Give a site → follow the research live → answer the questions → trust and edit the findings.                                   |
+| **Feel**        | Modern, clean, structured. **Not** a legacy enterprise tool, **not** a sci-fi dashboard.                                       |
+| **World**       | Current AI chat apps for the frame; engineering documents (numbered references, sheets) for the content.                       |
+| **Signature**   | The **stage pipeline**: the six agents drawn as stages in run order, so you see what runs together and what waits.             |
+| **Constraints** | No brand colour (black and greys only); the 3D assistant stays. Copy and content unchanged. Angular. Every claim has a source. |
 
 ## Reference lock
 
-- **Primary direction:** Apple's current apps (iOS / macOS 26): Messages-style chat, Live
-  Activities, widgets, floating glass chrome.
-- **Preserve:** light grey canvas (#F5F5F7) · floating translucent sidebar and composer · SF Pro
-  with tight tracking and big semibold titles · pill controls · a black capsule (Island) as the
-  only dark surface.
-- **Borrow only:** Nomi AI's in-chat result cards with a source link on each item; the
-  "Hey Martin" phone reference's centred greeting under a hero object.
-- **Role rules:** ink = text and the Island · blue = main actions, your messages, selection,
-  live, focus · white = content · glass = chrome only (sidebar, composer, inspector),
-  never under body text that changes.
-- **Media strategy:** no stock photos. The 3D assistant is the hero; the map is the only
-  imagery, and it is real (Google satellite) or an honest placeholder.
-- **Reject:** flat bordered cards everywhere (the first build's problem) · serif display ·
-  gradient washes · indigo · dark mode nobody asked for.
+- **Primary direction:** current AI chat apps (ChatGPT, Claude): a quiet tinted sidebar with no
+  line, a white centred conversation, grey user messages, a floating rounded composer, pill
+  buttons and chips.
+- **Preserve:** quiet chrome so the content leads · soft 1px lines on blocks, shadows only on what
+  floats · Geist + Geist Mono · no brand colour: black and greys only, like ChatGPT.
+- **Borrow only:** from engineering documents, the structure of the content: the stage pipeline,
+  findings as a sheet, footnote-style numbered sources.
+- **Role rules:** ink (black) = primary action, live, "needs you", focus · grey fill = your messages and
+  selected rows · ink (#0D0D0D) = text and "done" marks · mono = numbers, coordinates, counts,
+  source numbers.
+- **Media strategy:** no stock photos. The map is the only imagery (Google satellite, or the
+  dotted placeholder until a key is set).
+- **Reject:** hard grey bands and boxy 4px corners (read as legacy) · glass · a dark capsule ·
+  gradient washes · dark mode nobody asked for.
 
 ## Decision ledger
 
-| Decision                                          | Source                                    | Role                          | Why                                                                                     |
-| ------------------------------------------------- | ----------------------------------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
-| Canvas #F5F5F7, content white                     | Apple apps                                | Depth by surface, not borders | Cards separate by light, not lines                                                      |
-| SF Pro (system) → Inter fallback                  | Apple HIG "default to the system font"    | All text                      | Optical sizing and tracking for free on Mac; Inter is the closest open face             |
-| One family, no serif                              | Reference lock                            | —                             | Apple style is one family in many weights                                               |
-| Orange #E8590C (marks), #C2410C (text)            | Lead: "black, grey, small orange details" | Live, needs you, selected     | Passes 3:1 / 4.5:1                                                                      |
-| Research Island                                   | Dynamic Island / Live Activities          | Live status, always visible   | The run is the product; status shouldn't scroll away                                    |
-| Findings as widgets (bento)                       | iOS widgets                               | One agent each; numbers big   | Scannable; a number is the claim, its source sits under it                              |
-| Questions as messages with pill choices           | Generative-UI chat components             | Expert answers in one tap     | The question lives where the conversation is                                            |
-| 3D assistant = avatar-lab face on a shaded sphere | Lead (avatar-lab, "must be 3D")           | State feedback                | Eyes and head turns come from the engine; light, rim and contact shadow give the volume |
-| Springs, no bounce; one entrance per message      | Apple "Designing Fluid Interfaces"        | Feedback, continuity          | Calm, and fast to read                                                                  |
+| Decision                                     | Source                         | Role                        | Why                                                                  |
+| -------------------------------------------- | ------------------------------ | --------------------------- | -------------------------------------------------------------------- |
+| Tinted sidebar, white chat, no sidebar line  | ChatGPT / Claude               | Structure                   | Surfaces separate areas quietly; the conversation is the hero        |
+| Geist + Geist Mono                           | Current product UI type        | Sans = UI, Mono = data      | Modern and precise; Noto Sans Arabic covers Egyptian place names     |
+| Radius 8 / 12 / 16 / 28, pill buttons        | ChatGPT / Claude               | Controls / wells / blocks   | Softer corners read current; nested radii stay consistent            |
+| Grey user messages, floating composer        | ChatGPT / Claude               | Your input                  | Black stays for the main action, so it keeps its meaning             |
+| Stage pipeline for the agents                | `AGENTS[].stage` in the model  | Live progress               | The run order is the product's logic; a flat grid hid it             |
+| Status pill with one segment per agent       | Instrument readouts            | Live status, always visible | Same job as the old Island, in the same visual language as the rest  |
+| Findings as a sheet, one row per agent       | Survey and spec sheets         | Compare agents at a glance  | Columns align, so numbers and sources line up across agents          |
+| Numbered sources, grouped by agent           | Footnotes in technical reports | Every claim → its source    | A number is short and the same in the chat and the panel             |
+| Question with conflicting facts side by side | The escalation's own `context` | Expert answers in one tap   | The conflict is the reason for the question; show it as a comparison |
+| Phone: sidebar as a drawer                   | ui-craft responsive rules      | Navigation                  | The old icon rail took a fifth of a 390px screen                     |
 
 ## Tokens (summary)
 
-- Neutrals: canvas #F5F5F7 · surface #FFFFFF · fill #E8E8ED · line rgba(0,0,0,.08) · ink
-  #1D1D1F · secondary #6E6E73 · tertiary (marks only) #86868B.
-- Accent: #0071E3 fills · #0066CC text · #E8F1FC tint · #2997FF on the Island.
-- Type: 12 caption · 13 footnote · 14 callout · 15 body · 17 headline · 22 title 2 · 28 title 1 ·
-  36 numbers · 48 display · weights 400 / 500 / 600.
-- Radius: 8 controls · 14 items · 22 cards · 28 composer · full for pills.
-- Glass: white 72% + blur 24 + saturate 180% + 1px white top edge. Solid white under
-  `prefers-reduced-transparency`.
+- Neutrals: sidebar #F9F9F9 · content #FFFFFF · fill #F4F4F4 · hover and lines #ECECEC ·
+  ink #0D0D0D · secondary #5D5D5D (6.2:1 on the sidebar) · marks and inputs #8A8A8A (3.3:1).
+- Accent: none. "Accent" tokens are ink (#0D0D0D) and the light grey fill; red appears only for
+  errors. (The lead removed the blue on 5 Dec 2026.)
+- Type: 12 · 14 · 16 body · 18 · 20 · 24 · 28 · 32 · weights 400 / 500 / 600.
+- Radius: 8 controls and rows · 12 wells · 16 blocks · 28 composer · full for buttons and chips.
+- Motion: 100–250ms, ease-out, no springs. Reduced motion removes movement.
+- Exception: the chat composer's resting outline is light (#DCDCDC) plus a shadow, like current
+  chat apps; its placeholder, icons and send button identify it, and on focus the outline turns
+  to the 3:1 input colour. Form inputs keep the 3:1 outline at rest.

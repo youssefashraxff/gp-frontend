@@ -3,40 +3,27 @@
   margin-left: calc(var(--avatar-sm) + var(--space-3));
 }
 
-.bento {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-3);
-}
-
-.widget {
-  grid-column: span 2;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
+// A findings sheet: rows split by hairlines, columns aligned across agents so numbers compare.
+.sheet {
   border-radius: var(--radius-lg);
   background: var(--surface-1);
-  box-shadow: var(--shadow-2);
-  transition:
-    opacity var(--dur-spring) var(--ease-out),
-    transform var(--dur-spring) var(--ease-spring);
+  box-shadow: var(--frame);
+  overflow: hidden;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: calc(var(--space-20) * 2 + var(--space-4)) minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  transition: opacity var(--dur-base) var(--ease-out);
 
   @starting-style {
     opacity: 0;
-    transform: scale(0.97);
   }
 
-  // One entrance per container: a short stagger across the widgets.
-  @for $i from 1 through 5 {
-    &:nth-child(#{$i}) {
-      transition-delay: #{($i - 1) * 50}ms;
-    }
-  }
-
-  &[data-field='site_analysis'],
-  &[data-field='market'] {
-    grid-column: span 3;
+  & + .row {
+    border-top: var(--hairline) solid var(--border);
   }
 
   // Updating: a soft sweep instead of fading the text (keeps contrast).
@@ -55,6 +42,13 @@
   }
 }
 
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 header {
   display: flex;
   align-items: center;
@@ -67,8 +61,8 @@ header {
   }
 
   h3 {
-    flex: 1;
     margin: 0;
+    color: var(--text);
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
   }
@@ -87,32 +81,34 @@ header {
 }
 
 .num {
-  font-family: var(--font-display);
   font-size: var(--text-3xl);
-  font-weight: var(--weight-semibold);
-  line-height: 1;
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
   letter-spacing: var(--track-display);
-  font-variant-numeric: tabular-nums;
 }
 
 .num small {
-  margin-left: var(--space-1);
   color: var(--text-muted);
-  font-size: var(--text-lg);
+  font-size: var(--text-sm);
   letter-spacing: 0;
 }
 
 .num-label {
   margin-top: var(--space-1);
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .summary {
-  flex: 1;
   margin: 0;
   font-size: var(--text-md);
-  font-weight: var(--weight-medium);
   line-height: var(--leading-body);
   text-wrap: pretty;
 }
@@ -126,6 +122,7 @@ footer {
 }
 
 .sources {
+  flex: 1;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -137,12 +134,14 @@ footer {
   align-items: center;
   gap: var(--space-1);
   min-height: var(--control-sm);
-  padding: 0 var(--space-2) 0 var(--space-3);
+  padding: 0 var(--space-1) 0 var(--space-2);
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+  transition: background-color var(--dur-instant) var(--ease-out);
 
   .icon {
     width: var(--icon-sm);
@@ -150,20 +149,37 @@ footer {
   }
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .open:hover {
+    background: var(--accent-bg);
+  }
+}
+
+// Narrow: the lead (name and number) sits above the text.
 @media (max-width: 900px) {
-  .widget,
-  .widget[data-field] {
-    grid-column: span 3;
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .lead {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .num {
+    font-size: var(--text-xl);
+  }
+
+  .hero {
+    align-items: flex-end;
+    text-align: right;
   }
 }
 
 @media (max-width: 640px) {
   :host {
     margin-left: 0;
-  }
-
-  .widget,
-  .widget[data-field] {
-    grid-column: 1 / -1;
   }
 }

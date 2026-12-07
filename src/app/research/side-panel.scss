@@ -1,37 +1,53 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-4);
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-5);
 }
 
+// Underline tabs, aligned with the top bar's bottom line.
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
+  display: flex;
+  gap: var(--space-5);
+  min-height: var(--topbar-h);
+  margin-inline: calc(-1 * var(--space-4));
+  padding-inline: var(--space-4);
+  border-bottom: var(--hairline) solid var(--border);
 
   button {
-    min-height: var(--control-sm);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
     border: 0;
-    border-radius: var(--radius-sm);
     background: transparent;
     color: var(--text-muted);
     font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-medium);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 calc(-1 * var(--hairline));
+      height: 2px;
+      background: transparent;
+    }
   }
 
   [aria-selected='true'] {
-    background: var(--bg);
     color: var(--text);
-    box-shadow: var(--shadow-1);
+
+    &::after {
+      background: var(--accent);
+    }
   }
 }
 
 .count {
-  color: var(--text-subtle);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
 }
@@ -47,9 +63,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg);
+  background: var(--surface-1);
+  box-shadow: var(--frame);
 
   h2 {
     margin: 0;
@@ -62,7 +78,7 @@
   margin: 0;
   color: var(--accent-text);
   font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 dl {
@@ -74,7 +90,7 @@ dl {
 }
 
 dt {
-  color: var(--text-subtle);
+  color: var(--text-muted);
   font-size: var(--text-xs);
 }
 
@@ -83,6 +99,7 @@ dd {
 }
 
 .ref {
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 
@@ -91,6 +108,19 @@ h3 {
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
+  letter-spacing: var(--track-label);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  h4 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+  }
 }
 
 .all,
@@ -105,13 +135,14 @@ h3 {
 
 .all li {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
 }
 
-.from {
-  color: var(--text-subtle);
+.for {
+  padding-left: var(--space-1);
+  color: var(--text-muted);
   font-size: var(--text-xs);
 }
 
@@ -120,8 +151,9 @@ h3 {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--frame);
   text-decoration: none;
 
   > span {
@@ -145,7 +177,7 @@ h3 {
 .icon {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
