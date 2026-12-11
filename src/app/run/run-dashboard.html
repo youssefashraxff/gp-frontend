@@ -1,5 +1,44 @@
-<main class="page" [attr.aria-busy]="!run() && !error()">
-  @if (error(); as message) {
+<main class="page" [attr.aria-busy]="mode !== 'start' && !run() && !error()">
+  @if (mode === 'start') {
+    <section class="start" aria-labelledby="h-start">
+      <p class="eyebrow">Research phase · live run</p>
+      <h1 id="h-start">Start a live run</h1>
+      <p class="meta">
+        Runs the research agents on the backend ({{ apiUrl }}) and shows them working here.
+      </p>
+      <form class="start-form" (ngSubmit)="start()">
+        <label>
+          Site name
+          <input name="name" [(ngModel)]="form.name" placeholder="Ivoire East, New Cairo" />
+        </label>
+        <div class="pin-row">
+          <label>
+            Latitude
+            <input name="lat" type="number" step="any" required [(ngModel)]="form.lat" />
+          </label>
+          <label>
+            Longitude
+            <input name="lng" type="number" step="any" required [(ngModel)]="form.lng" />
+          </label>
+        </div>
+        <label>
+          <span>Business types <span class="muted">(optional, comma-separated)</span></span>
+          <input name="types" [(ngModel)]="form.types" placeholder="café, gym, clinic" />
+        </label>
+        <label>
+          <span>What the client wants <span class="muted">(optional)</span></span>
+          <textarea name="preferences" rows="3" [(ngModel)]="form.preferences"></textarea>
+        </label>
+        @if (startError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
+        }
+        <button type="submit" class="btn btn--primary" [disabled]="startingRun()">
+          {{ startingRun() ? 'Starting…' : 'Start research' }}
+        </button>
+      </form>
+      <a href="/run">Or watch a recorded run</a>
+    </section>
+  } @else if (error(); as message) {
     <section class="status-page" role="alert">
       <h1>The run couldn’t be loaded</h1>
       <p>{{ message }}</p>
@@ -7,12 +46,16 @@
     </section>
   } @else if (run(); as r) {
     <header class="head">
-      <p class="eyebrow">Research phase · recorded run</p>
+      <p class="eyebrow">Research phase · {{ live ? 'live run' : 'recorded run' }}</p>
       <h1>{{ r.input.site.name }}</h1>
       <p class="meta">
-        Started {{ r.started | date: 'd MMM y, HH:mm' }} · took {{ r.minutes }} min ·
+        Started {{ r.started | date: 'd MMM y, HH:mm' }} ·
+        {{ live && !liveDone() ? 'running for' : 'took' }} {{ r.minutes }} min ·
         {{ r.questions.length }} expert questions
       </p>
+      @if (!live) {
+        <a class="start-link" href="/run/live">Start a live run</a>
+      }
       @if (runs().length > 1) {
         <nav aria-label="Other runs" class="runs">
           @for (x of runs(); track x.id) {
@@ -24,59 +67,91 @@
       }
     </header>
 
-    <!-- Replay controls -->
-    <section class="player" aria-label="Replay">
-      <button
-        type="button"
-        class="btn btn--primary"
-        (click)="playing() ? pause() : play()"
-        [attr.aria-label]="playing() ? 'Pause the replay' : 'Play the replay'"
-      >
-        {{ playing() ? 'Pause' : t() >= total() ? 'Replay' : 'Play' }}
-      </button>
-      <input
-        type="range"
-        class="scrub"
-        min="0"
-        [max]="total()"
-        step="1"
-        [value]="t()"
-        (input)="seek($any($event.target).value)"
-        aria-label="Run time"
-        [attr.aria-valuetext]="clock(t()) + ' of ' + clock(total())"
-      />
-      <span class="time">{{ clock(t()) }} / {{ clock(total()) }}</span>
-      <div class="speeds" role="group" aria-label="Replay speed">
-        @for (s of speeds; track s) {
-          <button
-            type="button"
-            class="chip"
-            [attr.aria-pressed]="speed() === s"
-            (click)="speed.set(s)"
-          >
-            {{ s }}×
-          </button>
+    @if (live) {
+      <!-- Live status -->
+      <section class="player player--live" aria-label="Live run">
+        <span class="live-state" [attr.data-state]="live.status()" role="status">
+          {{
+            liveFailed()
+              ? 'Stopped'
+              : liveDone()
+                ? 'Done'
+                : live.status() === 'waiting_for_expert'
+                  ? 'Waiting for your answers'
+                  : 'Running'
+          }}
+        </span>
+        <span class="time">{{ clock(t()) }}</span>
+        <div
+          class="bar"
+          role="progressbar"
+          aria-label="Research phase"
+          [attr.aria-valuenow]="percent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
+        </div>
+        <span class="pct">{{ percent() }}%</span>
+        @if (live.error(); as message) {
+          <p class="note note--error" role="alert">{{ message }}</p>
         }
-      </div>
-      <button type="button" class="btn" (click)="skipToEnd()">Skip to the end</button>
-      <div
-        class="bar"
-        role="progressbar"
-        aria-label="Research phase"
-        [attr.aria-valuenow]="percent()"
-        aria-valuemin="0"
-        aria-valuemax="100"
-      >
-        <span [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
-      </div>
-      <span class="pct">{{ percent() }}%</span>
-      @if (r.timings_estimated) {
-        <p class="note">
-          This run saved the order of events, not their times, so the times are spread evenly. Runs
-          from now on save real times.
-        </p>
-      }
-    </section>
+      </section>
+    } @else {
+      <!-- Replay controls -->
+      <section class="player" aria-label="Replay">
+        <button
+          type="button"
+          class="btn btn--primary"
+          (click)="playing() ? pause() : play()"
+          [attr.aria-label]="playing() ? 'Pause the replay' : 'Play the replay'"
+        >
+          {{ playing() ? 'Pause' : t() >= total() ? 'Replay' : 'Play' }}
+        </button>
+        <input
+          type="range"
+          class="scrub"
+          min="0"
+          [max]="total()"
+          step="1"
+          [value]="t()"
+          (input)="seek($any($event.target).value)"
+          aria-label="Run time"
+          [attr.aria-valuetext]="clock(t()) + ' of ' + clock(total())"
+        />
+        <span class="time">{{ clock(t()) }} / {{ clock(total()) }}</span>
+        <div class="speeds" role="group" aria-label="Replay speed">
+          @for (s of speeds; track s) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="speed() === s"
+              (click)="speed.set(s)"
+            >
+              {{ s }}×
+            </button>
+          }
+        </div>
+        <button type="button" class="btn" (click)="skipToEnd()">Skip to the end</button>
+        <div
+          class="bar"
+          role="progressbar"
+          aria-label="Research phase"
+          [attr.aria-valuenow]="percent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
+        </div>
+        <span class="pct">{{ percent() }}%</span>
+        @if (r.timings_estimated) {
+          <p class="note">
+            This run saved the order of events, not their times, so the times are spread evenly.
+            Runs from now on save real times.
+          </p>
+        }
+      </section>
+    }
 
     <div class="grid">
       <div class="main-col">
@@ -148,7 +223,52 @@
                 <li>
                   <p class="q-agent">{{ label[q.agent] ?? q.agent }} · {{ clock(q.askedAt!) }}</p>
                   <p class="q-text">{{ q.question }}</p>
-                  @if (!q.answered) {
+                  @if (q.why) {
+                    <p class="q-why">{{ q.why }}</p>
+                  }
+                  @if (!q.answered && live) {
+                    @if (sending()[q.escalation_id] === 'sent') {
+                      <p class="q-wait">Sent. The run goes on once every question is answered.</p>
+                    } @else {
+                      <form
+                        class="q-form"
+                        (ngSubmit)="answer(q.escalation_id, draft[q.escalation_id] ?? '')"
+                      >
+                        @if (q.choices?.length) {
+                          <div class="q-choices" role="group" aria-label="Choices">
+                            @for (c of q.choices; track c) {
+                              <button
+                                type="button"
+                                class="btn"
+                                [disabled]="!!sending()[q.escalation_id]"
+                                (click)="answer(q.escalation_id, c)"
+                              >
+                                {{ c }}
+                              </button>
+                            }
+                          </div>
+                        }
+                        <div class="q-own">
+                          <input
+                            [name]="'a-' + q.escalation_id"
+                            [(ngModel)]="draft[q.escalation_id]"
+                            placeholder="Or type your own answer"
+                            [attr.aria-label]="'Your answer to: ' + q.question"
+                          />
+                          <button
+                            type="submit"
+                            class="btn btn--primary"
+                            [disabled]="!!sending()[q.escalation_id]"
+                          >
+                            Send
+                          </button>
+                        </div>
+                        @if (answerError()[q.escalation_id]; as message) {
+                          <p class="form-error" role="alert">{{ message }}</p>
+                        }
+                      </form>
+                    }
+                  } @else if (!q.answered) {
                     <p class="q-wait">Waiting for the expert…</p>
                   } @else if (q.answer === 'unknown') {
                     <p class="q-answer q-answer--unknown">The expert didn’t know: skipped.</p>
@@ -181,6 +301,9 @@
     </div>
 
     <!-- 4. Results -->
+    @if (live && !liveDone() && !liveFailed()) {
+      <p class="muted results-note">The results show here once the whole phase is saved.</p>
+    }
     <app-run-results [run]="r" [done]="doneAgents()" />
   } @else {
     <section class="status-page" aria-live="polite">

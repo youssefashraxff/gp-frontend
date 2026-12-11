@@ -8,6 +8,7 @@
 export type PhaseName = "research" | "brand_design" | "visuals" | "investment";
 export type PhaseStatus =
   "queued" | "running" | "waiting_for_expert" | "awaiting_approval" | "done" | "stale" | "failed";
+export type RunEventType = "progress" | "question" | "answer" | "run_done" | "run_failed";
 
 /**
  * A progress message the API sends over the WebSocket.
@@ -31,4 +32,52 @@ export interface ProgressEvent {
   escalation_id?: string;
   message?: string;
   timestamp: string;
+  /**
+   * The run's log entries that are new since the previous message, oldest first. The first message after (re)connecting carries the whole log so far.
+   */
+  events?: RunEvent[];
+}
+/**
+ * One entry of the run log: an agent started or finished, a question was asked or answered, the run ended. Same shape as the benchmark runner's events.jsonl.
+ */
+export interface RunEvent {
+  type: RunEventType;
+  /**
+   * When it happened.
+   */
+  t: string;
+  /**
+   * progress: the agent, e.g. 'competitors'.
+   */
+  phase_step_agent?: string;
+  /**
+   * progress: 'started' or 'done'.
+   */
+  phase_step?: string;
+  /**
+   * progress: the phase percent after this step.
+   */
+  phase_percent?: number;
+  /**
+   * question, answer: which escalation.
+   */
+  escalation_id?: string;
+  /**
+   * question: the agent that asks.
+   */
+  agent?: string;
+  question?: string;
+  /**
+   * question: why the agent asks (the escalation's reason).
+   */
+  why?: string;
+  choices?: string[];
+  /**
+   * answer: the expert's answer.
+   */
+  answer?: string;
+  /**
+   * run_failed: what went wrong.
+   */
+  message?: string;
 }
