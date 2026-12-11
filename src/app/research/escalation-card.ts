@@ -42,7 +42,7 @@ export class EscalationCard {
 
   protected send(e: Event) {
     e.preventDefault();
-    this.store.answer(this.draft());
+    this.store.answer(this.draft(), this.escalationId());
     this.draft.set('');
   }
   protected readonly answer = computed(() => this.store.answers()[this.escalationId()]);

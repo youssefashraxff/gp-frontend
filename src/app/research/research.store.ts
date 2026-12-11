@@ -2,7 +2,11 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { Subscription } from 'rxjs';
 import type { Concept } from '../shared/schemas/concept.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
-import type { PhaseStatus, ProgressEvent } from '../shared/schemas/progress_event.schema';
+import type {
+  PhaseStatus,
+  ProgressEvent,
+  RunEvent as LogEntry,
+} from '../shared/schemas/progress_event.schema';
 import type {
   RecommendedBusinessType,
   SupervisorReview,
@@ -14,12 +18,15 @@ import {
   AgentOutput,
   AGENTS,
   AgentStates,
+  agentsFromLog,
   applyProgress,
   Conversation,
   DEPENDENTS,
+  entryKey,
   factSource,
   initialAgentStates,
   Message,
+  outputOf,
   SiteDraft,
   SourceView,
 } from './research.model';
@@ -42,7 +49,13 @@ export class ResearchStore {
   readonly phaseStatus = signal<PhaseStatus | null>(null);
   readonly lastEvent = signal<ProgressEvent | null>(null);
   readonly agents = signal<AgentStates>(initialAgentStates());
-  readonly escalation = signal<Escalation | null>(null);
+  /** The question the composer answers: the first open one. */
+  readonly escalation = computed(() => this.openQuestions()[0] ?? null);
+  /** Every question the run waits on. One pause can ask several (spec 5.4). */
+  readonly openQuestions = signal<Escalation[]>([]);
+  /** The run log streamed by the backend, without duplicates. */
+  private log: LogEntry[] = [];
+  private logKeys = new Set<string>();
   readonly answers = signal<Record<string, string>>({});
   readonly answering = signal(false);
   readonly fields = signal<Record<string, unknown> | null>(null);
@@ -102,7 +115,7 @@ export class ResearchStore {
   // shortcut: PhaseResult.fields is typed as plain objects; cast to the research_output shapes.
   output(field: AgentField): AgentOutput | null {
     if (field === 'supervisor_review') return null;
-    return (this.fields()?.[field] as AgentOutput | undefined) ?? null;
+    return outputOf(field, this.fields()?.[field]);
   }
   review = () => (this.fields()?.['supervisor_review'] as SupervisorReview | undefined) ?? null;
   recommended = () =>
@@ -110,8 +123,8 @@ export class ResearchStore {
 
   /** The question for an escalation message, or null once it is answered. */
   question(escalationId: string) {
-    const e = this.escalation();
-    if (e?.escalation_id === escalationId) return e;
+    const e = this.openQuestions().find((x) => x.escalation_id === escalationId);
+    if (e) return e;
     if (this.answers()[escalationId]) return null;
     return this.conversation()?.escalations.find((x) => x.escalation_id === escalationId) ?? null;
   }
@@ -191,9 +204,12 @@ export class ResearchStore {
       });
   }
 
-  answer(text: string) {
+  /** Answers one question: the card's own, or (from the composer) the first open one. */
+  answer(text: string, escalationId?: string) {
     const c = this.concept();
-    const e = this.escalation();
+    const e = escalationId
+      ? this.openQuestions().find((x) => x.escalation_id === escalationId)
+      : this.escalation();
     const value = text.trim();
     if (!c || !e || !value || this.readOnly()) return;
     this.add({ role: 'user', text: value });
@@ -202,8 +218,13 @@ export class ResearchStore {
       next: () => {
         this.answering.set(false);
         this.answers.update((a) => ({ ...a, [e.escalation_id]: value }));
-        this.escalation.set(null);
-        this.reply('Thanks. Continuing with your answer.');
+        this.openQuestions.update((qs) => qs.filter((q) => q.escalation_id !== e.escalation_id));
+        const left = this.openQuestions().length;
+        this.reply(
+          left
+            ? `Got it. ${left === 1 ? 'One more question' : `${left} more questions`} before the research goes on.`
+            : 'Thanks. Continuing with your answers.',
+        );
       },
       error: () => {
         this.answering.set(false);
@@ -253,7 +274,9 @@ export class ResearchStore {
     this.phaseStatus.set(null);
     this.lastEvent.set(null);
     this.agents.set(initialAgentStates());
-    this.escalation.set(null);
+    this.openQuestions.set([]);
+    this.log = [];
+    this.logKeys = new Set();
     this.answers.set({});
     this.fields.set(null);
     this.rerunning.set([]);
@@ -284,13 +307,41 @@ export class ResearchStore {
   private onEvent(event: ProgressEvent) {
     this.lastEvent.set(event);
     this.phaseStatus.set(event.progress_status);
-    // During a rerun the earlier, finished agents stay done.
-    if (!this.rerunning().length) this.agents.update((a) => applyProgress(a, event));
     const c = this.concept();
+    // A reconnect resends the whole log: keep only the entries not seen yet.
+    const fresh = (event.events ?? []).filter((e) => !this.logKeys.has(entryKey(e)));
+    fresh.forEach((e) => this.logKeys.add(entryKey(e)));
+    this.log.push(...fresh);
+    // During a rerun the earlier, finished agents stay done.
+    if (!this.rerunning().length)
+      this.agents.update((a) =>
+        this.log.length ? agentsFromLog(this.log) : applyProgress(a, event),
+      );
     if (!c) return;
-    if (event.progress_status === 'waiting_for_expert' && event.escalation_id) {
+    // Every question in the log gets its card, once; the backend sends one entry per question.
+    const asked = fresh.filter((e) => e.type === 'question' && e.escalation_id);
+    if (asked.length) {
+      const answered = new Set(
+        this.log.filter((e) => e.type === 'answer').map((e) => e.escalation_id),
+      );
+      for (const q of asked) {
+        if (answered.has(q.escalation_id)) continue;
+        this.api.escalation(c.concept_id, q.escalation_id!).subscribe((e) => {
+          if (e.status !== 'open' && e.status !== 'reminded') return;
+          this.openQuestions.update((qs) => [...qs, e]);
+          this.reply('', { kind: 'question', escalationId: e.escalation_id });
+        });
+      }
+    } else if (
+      // A backend without the run log (or the demo): the event names the first open question.
+      !event.events &&
+      event.progress_status === 'waiting_for_expert' &&
+      event.escalation_id &&
+      !this.openQuestions().some((q) => q.escalation_id === event.escalation_id) &&
+      !this.answers()[event.escalation_id]
+    ) {
       this.api.escalation(c.concept_id, event.escalation_id).subscribe((e) => {
-        this.escalation.set(e);
+        this.openQuestions.update((qs) => [...qs, e]);
         this.reply('', { kind: 'question', escalationId: e.escalation_id });
       });
     }
