@@ -37,19 +37,19 @@
           [class.btn--primary]="first"
           [class.btn--outline]="!first"
           [disabled]="off()"
-          (click)="store.answer(c)"
+          (click)="store.answer(c, escalationId())"
           dir="auto"
         >
           {{ c }}
         </button>
       }
     </div>
-    @if ((q.allow_free_text && !store.readOnly()) || q.scorer_score !== undefined) {
+    @if ((q.allow_free_text && !store.readOnly()) || q.scorer_score != null) {
       <div class="hints">
         @if (q.allow_free_text && !store.readOnly()) {
           <p class="hint">Or type your own answer below.</p>
         }
-        @if (q.scorer_score !== undefined) {
+        @if (q.scorer_score != null) {
           <p class="hint">
             Asked because the escalation score was
             <span class="mono">{{ q.scorer_score.toFixed(2) }}</span

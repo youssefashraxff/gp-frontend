@@ -1,14 +1,17 @@
 import type { AgentOutput, Fact } from '../shared/schemas/research_output.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
-import type { ProgressEvent } from '../shared/schemas/progress_event.schema';
+import type { ProgressEvent, RunEvent as LogEntry } from '../shared/schemas/progress_event.schema';
 
-/** The six Phase 1 agents in run order (spec 1). `stage` groups the ones that run in parallel. */
+/**
+ * The six Phase 1 agents in run order (spec 1, decided 2026-12-10). `stage` groups the ones that
+ * run in parallel: Site, Market and Competitors together, then Segments, Gaps, the Supervisor.
+ */
 export const AGENTS = [
   { agent: 'site_analysis', field: 'site_analysis', label: 'Site', stage: 0 },
   { agent: 'market_research', field: 'market', label: 'Market', stage: 0 },
-  { agent: 'gap_analysis', field: 'gaps', label: 'Gaps', stage: 1 },
-  { agent: 'segments', field: 'segments', label: 'Segments', stage: 2 },
-  { agent: 'competitors', field: 'competitors', label: 'Competitors', stage: 2 },
+  { agent: 'competitors', field: 'competitors', label: 'Competitors', stage: 0 },
+  { agent: 'segments', field: 'segments', label: 'Segments', stage: 1 },
+  { agent: 'gap_analysis', field: 'gaps', label: 'Gaps', stage: 2 },
   { agent: 'supervisor', field: 'supervisor_review', label: 'Supervisor', stage: 3 },
 ] as const;
 
@@ -52,6 +55,36 @@ export function applyProgress(prev: AgentStates, event: ProgressEvent): AgentSta
   };
   return next;
 }
+
+/**
+ * The agent list from the run log the backend streams (ProgressEvent.events): each agent's own
+ * started/done entries, and "needs you" while one of its questions is unanswered.
+ */
+export function agentsFromLog(log: LogEntry[]): AgentStates {
+  const next = initialAgentStates();
+  const known = (a: string | undefined): a is AgentName => AGENTS.some((x) => x.agent === a);
+  const open = new Map<string, AgentName>();
+  for (const e of log) {
+    if (e.type === 'progress' && known(e.phase_step_agent)) {
+      next[e.phase_step_agent] = { state: e.phase_step === 'done' ? 'done' : 'running' };
+    } else if (e.type === 'question' && known(e.agent)) {
+      open.set(e.escalation_id ?? '', e.agent);
+      next[e.agent] = { state: 'needs_you' };
+    } else if (e.type === 'answer') {
+      const agent = open.get(e.escalation_id ?? '');
+      open.delete(e.escalation_id ?? '');
+      // Its last question answered: it waits for the run to resume it.
+      if (agent && ![...open.values()].includes(agent)) next[agent] = { state: 'waiting' };
+    } else if (e.type === 'run_done') {
+      for (const a of AGENTS) next[a.agent] = { state: 'done' };
+    }
+  }
+  return next;
+}
+
+/** A log entry's identity, to drop the copies a reconnect sends again. */
+export const entryKey = (e: LogEntry) =>
+  [e.type, e.t, e.phase_step_agent, e.phase_step, e.escalation_id].join('|');
 
 /** One source as the Sources tab shows it. `from` is the card or subproblem it came from. */
 export interface SourceView {
@@ -250,4 +283,62 @@ export interface Conversation {
   documents: DocView[];
   /** Why answering is off, when it is. */
   readOnly?: string;
+}
+
+// shortcut: research_result types the saved fields loosely; read them as plain JSON here.
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+/** A competitor's sourced value ({value, source, retrieved_at}) as a fact's evidence. */
+const sourcedEvidence = (v: Json | undefined): Fact['evidence'] => ({
+  fact_type: 'retrieved',
+  source: { kind: 'url', ref: String(v?.['source'] ?? ''), title: 'Google Maps' },
+  retrieved_at: String(v?.['retrieved_at'] ?? new Date().toISOString()),
+});
+
+/**
+ * A saved research field as a card's {summary, facts}. Site, Market and Gaps already have that
+ * shape. Competitors and Segments save richer outputs (CompetitorsOutput, SegmentsOutput), so
+ * they are summed up here: the busiest places per business type, and the audience summary.
+ */
+export function outputOf(field: AgentField, value: unknown): AgentOutput | null {
+  const v = value as Json | undefined;
+  if (!v || typeof v !== 'object') return null;
+  if (field === 'competitors' && Array.isArray(v['by_business_type'])) {
+    const groups: Json[] = v['by_business_type'];
+    const all = groups.flatMap((g) => g['competitors'] ?? []);
+    const reviews = (c: Json) => Number(c['review_count']?.['value']) || 0;
+    const facts: Fact[] = groups.flatMap((g) =>
+      [...(g['competitors'] ?? [])]
+        .sort((a: Json, b: Json) => reviews(b) - reviews(a))
+        .slice(0, 3)
+        .map((c: Json) => ({
+          label: `${c['name']} (${g['business_type']})`,
+          value: [
+            typeof c['rating']?.['value'] === 'number' ? `${c['rating']['value']}★` : null,
+            reviews(c) ? `${reviews(c)} reviews` : null,
+          ]
+            .filter(Boolean)
+            .join(', '),
+          evidence: sourcedEvidence(c['rating']),
+        })),
+    );
+    const types = groups.map((g) => `${g['business_type']} (${g['competitors']?.length ?? 0})`);
+    return {
+      summary: `${all.length} ${all.length === 1 ? 'place' : 'places'} nearby: ${types.join(', ')}. The busiest, by reviews, are in the full report.`,
+      facts,
+    };
+  }
+  if (field === 'segments' && !('facts' in v)) {
+    const lean = v['class_lean'] ?? {};
+    const summary = [
+      v['audience']?.['summary'],
+      lean['class_id'] != null
+        ? `Income class ${lean['class_id']} (${lean['confidence']} confidence).`
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    return { summary: summary || 'No audience found.', facts: [] };
+  }
+  return { summary: v['summary'] ?? '', facts: v['facts'] ?? [] };
 }

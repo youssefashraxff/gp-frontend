@@ -4,8 +4,10 @@ import {
   applyProgress,
   bySection,
   DEPENDENTS,
+  agentsFromLog,
   initialAgentStates,
   numberParts,
+  outputOf,
   previewOf,
   sectionOf,
   weakness,
@@ -30,16 +32,16 @@ describe('applyProgress', () => {
     expect(s.site_analysis.state).toBe('running');
     expect(s.market_research.state).toBe('running');
 
-    s = applyProgress(s, ev('gap_analysis'));
+    s = applyProgress(s, ev('segments'));
     expect(s.site_analysis.state).toBe('done');
     expect(s.market_research.state).toBe('done');
-    expect(s.segments.state).toBe('waiting');
+    expect(s.gap_analysis.state).toBe('waiting');
   });
 
   it('shows the asking agent as needing the expert', () => {
-    const s = applyProgress(initialAgentStates(), ev('competitors', 'waiting_for_expert'));
-    expect(s.competitors.state).toBe('needs_you');
-    expect(s.gap_analysis.state).toBe('done');
+    const s = applyProgress(initialAgentStates(), ev('segments', 'waiting_for_expert'));
+    expect(s.segments.state).toBe('needs_you');
+    expect(s.competitors.state).toBe('done');
   });
 
   it('marks every agent done when the phase is done', () => {
@@ -113,5 +115,71 @@ describe('source helpers', () => {
     expect(previewOf('# Title\n\n**Status:** Ran [three](http://x) searches.')).toBe(
       'Status: Ran three searches.',
     );
+  });
+});
+
+describe('agentsFromLog', () => {
+  const at = (s: number) => `2026-12-11T19:00:0${s}+00:00`;
+  const step = (agent: string, phase_step: string, s: number) =>
+    ({ type: 'progress', t: at(s), phase_step_agent: agent, phase_step }) as const;
+
+  it('follows each parallel agent by its own entries', () => {
+    const s = agentsFromLog([
+      step('site_analysis', 'started', 0),
+      step('market_research', 'started', 1),
+      step('competitors', 'started', 2),
+      step('competitors', 'done', 3),
+    ]);
+    expect(s.site_analysis.state).toBe('running');
+    expect(s.market_research.state).toBe('running');
+    expect(s.competitors.state).toBe('done');
+    expect(s.segments.state).toBe('waiting');
+  });
+
+  it('shows an agent as needing you until all its questions are answered', () => {
+    const asked = [
+      step('site_analysis', 'started', 0),
+      { type: 'question', t: at(1), escalation_id: 'e1', agent: 'site_analysis' },
+      { type: 'question', t: at(1), escalation_id: 'e2', agent: 'site_analysis' },
+      { type: 'answer', t: at(2), escalation_id: 'e1' },
+    ] as const;
+    expect(agentsFromLog([...asked]).site_analysis.state).toBe('needs_you');
+    const both = [...asked, { type: 'answer', t: at(3), escalation_id: 'e2' } as const];
+    expect(agentsFromLog(both).site_analysis.state).toBe('waiting');
+  });
+});
+
+describe('outputOf', () => {
+  it('sums up competitors as the busiest places per type, each with its source', () => {
+    const out = outputOf('competitors', {
+      by_business_type: [
+        {
+          business_type: 'café',
+          competitors: [
+            {
+              name: 'Quiet',
+              rating: { value: 4, source: 'https://maps/q' },
+              review_count: { value: 3 },
+            },
+            {
+              name: 'Busy',
+              rating: { value: 4.5, source: 'https://maps/b' },
+              review_count: { value: 812 },
+            },
+          ],
+        },
+      ],
+    });
+    expect(out?.summary).toContain('2 places nearby: café (2)');
+    expect(out?.facts[0].label).toBe('Busy (café)');
+    expect(out?.facts[0].value).toBe('4.5★, 812 reviews');
+    expect(out?.facts[0].evidence.source.ref).toBe('https://maps/b');
+  });
+
+  it('keeps an output that already has a summary and facts', () => {
+    expect(outputOf('site_analysis', { summary: 'S', facts: [] })).toEqual({
+      summary: 'S',
+      facts: [],
+    });
   });
 });
