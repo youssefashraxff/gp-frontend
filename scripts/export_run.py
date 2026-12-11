@@ -165,6 +165,21 @@ def main():
     jsonl = args.run / "events.jsonl"
     if jsonl.exists():
         events, estimated = events_from_jsonl(jsonl)
+        # Real runs carry the question and answer texts in the events, keyed by escalation id.
+        answers = {e["escalation_id"]: e.get("answer") for e in events if e["type"] == "answer"}
+        questions = [
+            {
+                "escalation_id": e["escalation_id"],
+                "agent": e["agent"],
+                "question": e["question"],
+                "answer": answers.get(e["escalation_id"]),
+            }
+            for e in events
+            if e["type"] == "question"
+        ]
+        for e in events:  # texts live in "questions"; keep the events small
+            for k in ("question", "why", "choices", "answer", "t"):
+                e.pop(k, None)
     else:
         log = args.log or args.run.parent / "run.log"
         events, estimated = events_from_log(log, questions, run["minutes"])
