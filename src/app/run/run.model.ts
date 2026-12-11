@@ -39,6 +39,9 @@ export interface Question {
   agent: string;
   question: string;
   answer: string | null;
+  /** Live runs only: why the agent asks, and the choices to answer with. */
+  why?: string;
+  choices?: string[];
 }
 
 export type RunEvent = { elapsed_s: number } & (
@@ -46,6 +49,7 @@ export type RunEvent = { elapsed_s: number } & (
   | { type: 'question'; escalation_id: string; agent: string }
   | { type: 'answer'; escalation_id: string }
   | { type: 'run_done'; phase_percent: number }
+  | { type: 'run_failed'; message: string }
 );
 
 export interface RecordedRun {

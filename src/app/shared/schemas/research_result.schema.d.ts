@@ -103,6 +103,8 @@ export interface GapCandidate {
 }
 export interface SegmentsOutput {
   by_business_type: SegmentsForType[];
+  class_lean?: ClassLean;
+  audience?: Audience;
 }
 export interface SegmentsForType {
   business_type: string;
@@ -126,6 +128,61 @@ export interface Theme {
   summary: string;
   evidence: SourcedValue;
 }
+export interface ClassLean {
+  /**
+   * Null when fewer than 3 usable instalment units were found.
+   */
+  class_id: number | null;
+  /**
+   * Working name of the category, e.g. upper_middle.
+   */
+  category: string | null;
+  confidence: "high" | "medium" | "low" | "unknown";
+  units_used: number;
+  reference_plan_years: number | null;
+  /**
+   * Monthly instalment divided by the 50% housing share, computed in code.
+   */
+  income_needed_monthly_egp: IncomeRange | null;
+  assumptions: string[];
+}
+export interface IncomeRange {
+  low: number;
+  median: number;
+  high: number;
+}
+export interface Audience {
+  summary: string;
+  age_groups: AudienceGroup[];
+  gender: {
+    lean: "mixed" | "mostly male" | "mostly female" | "not enough evidence";
+    statements: AudienceStatement[];
+  };
+  household_types: AudienceGroup[];
+  lifestyle_and_spending: AudienceGroup[];
+  housing_fit: {
+    agreement: "agrees" | "partly" | "disagrees" | "no housing signal";
+    statements: AudienceStatement[];
+  };
+}
+export interface AudienceGroup {
+  label: string;
+  statements: AudienceStatement[];
+}
+export interface AudienceStatement {
+  text: string;
+  /**
+   * fact = copied from a cited source; inference = the model's reasoning from cited places or facts.
+   */
+  kind: "fact" | "inference";
+  /**
+   * Ids of the places, web facts or housing signal the statement rests on.
+   *
+   * @minItems 1
+   */
+  based_on: [string, ...string[]];
+  confidence: "low" | "medium";
+}
 export interface CompetitorsOutput {
   by_business_type: CompetitorsForType[];
 }
@@ -141,6 +198,7 @@ export interface Competitor {
   kind: "direct" | "substitute";
   location: Place;
   rating: SourcedValue;
+  price_level?: SourcedValue;
   review_count: SourcedValue;
   review_themes: Theme[];
   popular_times: SourcedValue;
