@@ -131,8 +131,13 @@ export class ResearchStore {
 
   /** Adds a conversation to the chat list and opens it. */
   addChat(c: Conversation) {
-    this.chats.update((cs) => [...cs.filter((x) => x.id !== c.id), c]);
+    this.listChat(c);
     this.open(c);
+  }
+
+  /** Adds a conversation to the chat list without opening it. */
+  listChat(c: Conversation) {
+    this.chats.update((cs) => [...cs.filter((x) => x.id !== c.id), c]);
   }
 
   open(c: Conversation) {
