@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { AGENT_ICONS } from './msg-findings';
-import { AgentField, AGENTS, formatValue } from './research.model';
+import { AgentField, AGENTS } from './research.model';
+import { FactValue, shortLabel } from './fact-value';
 import { ResearchStore } from './research.store';
 import type { GapsOutput } from '../shared/schemas/research_output.schema';
 import { GapOpportunities } from './gap-opportunities';
@@ -9,7 +10,7 @@ import { SourceButton } from './source-button';
 /** The full report of one agent, opened in the chat (FR-9), with edit and rerun (E7). */
 @Component({
   selector: 'app-msg-report',
-  imports: [SourceButton, GapOpportunities],
+  imports: [SourceButton, GapOpportunities, FactValue],
   template: `
     @if (out(); as o) {
       <article class="report" [attr.aria-busy]="rerunning()" [attr.aria-labelledby]="'r-' + uid">
@@ -52,9 +53,9 @@ import { SourceButton } from './source-button';
           <dl>
             @for (f of o.facts; track $index) {
               <div class="fact">
-                <dt>{{ f.label }}</dt>
+                <dt dir="auto">{{ short(f) }}</dt>
                 <dd>
-                  <span class="value">{{ format(f) }}</span>
+                  <app-fact-value [fact]="f" />
                   <app-source-button [fact]="f" [from]="label()" />
                 </dd>
               </div>
@@ -72,7 +73,7 @@ export class MsgReport {
   private readonly store = inject(ResearchStore);
   private static n = 0;
   protected readonly uid = ++MsgReport.n;
-  protected readonly format = formatValue;
+  protected readonly short = shortLabel;
   protected readonly editing = signal(false);
   protected readonly draft = signal('');
 

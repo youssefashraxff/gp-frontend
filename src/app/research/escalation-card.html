@@ -1,69 +1,92 @@
 @if (q(); as q) {
-  <section
-    class="question"
-    [attr.aria-labelledby]="'q-' + escalationId()"
-    [attr.aria-busy]="store.answering()"
-  >
-    <p class="who">
-      <span class="dot" aria-hidden="true"></span>{{ agentLabel() }} needs your answer
-      @if (store.readOnly(); as why) {
-        <span class="off">{{ why }}</span>
-      }
-    </p>
-    <div class="ask">
-      <h2 [id]="'q-' + escalationId()" dir="auto">{{ q.question }}</h2>
-      @if (q.reason) {
-        <p class="reason">{{ q.reason }}</p>
-      }
-    </div>
-
-    @if (q.context.length) {
-      <ul class="context" aria-label="What the agent found">
-        @for (f of q.context; track $index) {
-          <li>
-            <span class="label">{{ f.label }}</span>
-            <span class="claim">{{ format(f) }}</span>
-            <app-source-button [fact]="f" from="Question" />
-          </li>
+  @if (current()) {
+    <section
+      class="question"
+      [id]="'esc-' + escalationId()"
+      [attr.aria-labelledby]="'q-' + escalationId()"
+      [attr.aria-busy]="store.answering()"
+    >
+      <p class="who">
+        <span class="dot" aria-hidden="true"></span>{{ agentLabel() }} needs your answer
+        @if (total() > 1) {
+          <span class="count">{{ total() - 1 }} more after this</span>
         }
-      </ul>
-    }
-
-    <div class="choices">
-      @for (c of q.choices; track c; let first = $first) {
-        <button
-          type="button"
-          class="btn btn--lg"
-          [class.btn--primary]="first"
-          [class.btn--outline]="!first"
-          [disabled]="off()"
-          (click)="store.answer(c, escalationId())"
-          dir="auto"
-        >
-          {{ c }}
-        </button>
-      }
-    </div>
-    @if ((q.allow_free_text && !store.readOnly()) || typeof q.scorer_score === 'number') {
-      <div class="hints">
-        @if (q.allow_free_text && !store.readOnly()) {
-          <p class="hint">Or type your own answer below.</p>
+        @if (store.readOnly(); as why) {
+          <span class="off">{{ why }}</span>
         }
-        @if (typeof q.scorer_score === 'number') {
-          <p class="hint">
-            Asked because the escalation score was
-            <span class="mono">{{ q.scorer_score.toFixed(2) }}</span
-            >.
-          </p>
+      </p>
+      <div class="ask">
+        <h2 [id]="'q-' + escalationId()" dir="auto">{{ questionText() }}</h2>
+        @if (q.reason) {
+          <p class="reason" dir="auto">{{ q.reason }}</p>
         }
       </div>
-    }
-  </section>
+
+      <div class="choices">
+        @for (c of q.choices; track c; let first = $first) {
+          <button
+            type="button"
+            class="btn btn--lg"
+            [class.btn--primary]="first"
+            [class.btn--outline]="!first"
+            [disabled]="off()"
+            (click)="store.answer(c, escalationId())"
+            dir="auto"
+          >
+            {{ c }}
+          </button>
+        }
+      </div>
+      @if (q.allow_free_text && !store.readOnly()) {
+        <p class="hint typed">Or type your own answer in the box below.</p>
+      }
+
+      @if (q.context.length) {
+        <details class="found">
+          <summary>
+            What {{ agentLabel() }} found so far
+            <span class="mono">{{ q.context.length }}</span>
+          </summary>
+          <ul class="context">
+            @for (f of q.context; track $index) {
+              <li>
+                <p class="label" dir="auto">{{ short(f) }}</p>
+                @if (rich(f)) {
+                  <details class="detail">
+                    <summary>Details</summary>
+                    <app-fact-value [fact]="f" />
+                  </details>
+                } @else {
+                  <app-fact-value [fact]="f" />
+                }
+                <app-source-button [fact]="f" from="Question" />
+              </li>
+            }
+          </ul>
+        </details>
+      }
+
+      @if (typeof q.scorer_score === 'number') {
+        <p class="hint score">
+          Asked because the escalation score was
+          <span class="mono">{{ q.scorer_score.toFixed(2) }}</span
+          >.
+        </p>
+      }
+    </section>
+  } @else {
+    <!-- Later questions of the same pause wait in line: one question at a time. -->
+    <p class="queued">
+      <span class="tag">Up next</span>
+      <span class="agent">{{ agentLabel() }}</span>
+      <span class="text" dir="auto">{{ questionText() }}</span>
+    </p>
+  }
 } @else if (answer()) {
   <p class="answered">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
     </svg>
-    You answered: {{ answer() }}
+    <span dir="auto">{{ answer() }}</span>
   </p>
 }

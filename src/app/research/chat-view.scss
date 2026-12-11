@@ -139,6 +139,36 @@
   margin-inline: auto;
 }
 
+.waiting {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  margin: 0 auto var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--highlight-bg);
+  color: var(--highlight-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+
+  > span:not(.dot) {
+    flex: 1;
+  }
+
+  .dot {
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--highlight);
+  }
+
+  .btn {
+    color: inherit;
+  }
+}
+
 .composer {
   position: relative;
   display: flex;

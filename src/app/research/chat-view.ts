@@ -51,12 +51,19 @@ export class ChatView {
   protected readonly placeholder = computed(() => {
     const off = this.store.readOnly();
     if (off) return off;
-    if (this.store.escalation()) return 'Type your answer…';
+    if (this.store.escalation()) return 'Type your own answer, or pick one above…';
     if (!this.store.concept()) return 'Enter a place, or drop the pin on the map';
     return 'Ask about this site…';
   });
 
   constructor() {
+    // After an answer, bring the next question into view (after the reply's own scroll).
+    effect(() => {
+      const id = this.store.escalation()?.escalation_id;
+      const prev = this.shown;
+      this.shown = id;
+      if (id && prev && prev !== id) setTimeout(() => this.goToQuestion(id), 400);
+    });
     // Follow the conversation: scroll to the newest message.
     effect(() => {
       this.store.messages();
@@ -68,6 +75,8 @@ export class ChatView {
       );
     });
   }
+
+  private shown?: string;
 
   protected submit(e?: Event) {
     e?.preventDefault();
@@ -86,6 +95,10 @@ export class ChatView {
 
   protected example(text: string) {
     this.store.send(text);
+  }
+
+  protected goToQuestion(id: string | undefined) {
+    document.getElementById('esc-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected value = (e: Event) => (e.target as HTMLTextAreaElement).value;

@@ -326,10 +326,13 @@ export class ResearchStore {
       );
       for (const q of asked) {
         if (answered.has(q.escalation_id)) continue;
+        // The card's place in the chat is kept in log order; the fetches can come back in any order.
+        this.reply('', { kind: 'question', escalationId: q.escalation_id });
         this.api.escalation(c.concept_id, q.escalation_id!).subscribe((e) => {
           if (e.status !== 'open' && e.status !== 'reminded') return;
-          this.openQuestions.update((qs) => [...qs, e]);
-          this.reply('', { kind: 'question', escalationId: e.escalation_id });
+          const at = (x: Escalation) =>
+            this.log.findIndex((l) => l.escalation_id === x.escalation_id);
+          this.openQuestions.update((qs) => [...qs, e].sort((a, b) => at(a) - at(b)));
         });
       }
     } else if (

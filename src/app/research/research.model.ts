@@ -1,3 +1,4 @@
+import { plainText } from './fact-value';
 import type { AgentOutput, Fact } from '../shared/schemas/research_output.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
 import type { ProgressEvent, RunEvent as LogEntry } from '../shared/schemas/progress_event.schema';
@@ -229,10 +230,9 @@ export interface DocView {
 export const humanize = (step: string) =>
   (step.charAt(0).toUpperCase() + step.slice(1)).replaceAll('_', ' ').replace(':', ': ');
 
+/** A fact's value as one short line of text (lists cut to the first few). Never raw JSON. */
 export const formatValue = (fact: Fact) =>
-  `${typeof fact.value === 'object' ? JSON.stringify(fact.value) : String(fact.value)}${
-    fact.unit ? ' ' + fact.unit : ''
-  }`;
+  `${plainText(fact.value)}${fact.unit && typeof fact.value !== 'object' ? ' ' + fact.unit : ''}`;
 
 export type { AgentOutput, Fact };
 
