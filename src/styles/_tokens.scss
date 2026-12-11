@@ -114,3 +114,45 @@
   --dur-spring: 250ms; // sheets and drawers
   --dur-pulse: 1400ms;
 }
+
+// Status: "done" on the run dashboard. Green is for finished work only, never decoration.
+:root {
+  --success: #4ade80;
+  --success-text: #4ade80;
+  --success-bg: rgb(74 222 128 / 0.12);
+}
+
+// Light theme, for pages that opt in with class="theme-light" (the run dashboard first).
+// Same roles as above; only the colour values change. Warm-neutral greys, ink accent.
+.theme-light {
+  color-scheme: light;
+  --bg: #f6f6f4; // page
+  --surface-1: #ffffff; // blocks
+  --surface-2: #f0f0ed; // fills, hover
+  --surface-3: #e6e6e2; // pressed, selected
+  --border: #e3e3df;
+  --border-control: #c9c9c4;
+  --border-strong: #85857f; // 3.7:1 on white: inputs and marks
+  --text: #1b1b19; // 17:1 on white
+  --text-muted: #5c5c57; // 6.6:1 on white, 6.1:1 on --bg
+  --text-subtle: #a3a39d; // non-text marks only
+  --focus-ring: #1b1b19;
+  --accent: #1b1b19;
+  --accent-rgb: 27 27 25;
+  --accent-hover: #3a3a36;
+  --accent-text: #1b1b19;
+  --accent-bg: #f0f0ed;
+  --on-accent: #ffffff;
+  --highlight: #b87b12; // waiting for the expert; 3.6:1 on white
+  --highlight-rgb: 184 123 18;
+  --highlight-text: #8a5a0c; // 5.9:1 on white
+  --highlight-bg: rgb(184 123 18 / 0.12);
+  --success: #2f9e5b; // 3.4:1 on white: marks only
+  --success-text: #1f7a43; // 5.4:1 on white
+  --success-bg: rgb(47 158 91 / 0.1);
+  --danger: #c2410c;
+  --danger-bg: rgb(194 65 12 / 0.08);
+  --shadow-rgb: 27 27 25;
+  --shadow-1: 0 1px 2px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-2: 0 4px 12px rgb(var(--shadow-rgb) / 0.08), 0 1px 3px rgb(var(--shadow-rgb) / 0.06);
+}

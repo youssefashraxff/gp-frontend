@@ -1,0 +1,117 @@
+@let r = run();
+<section aria-labelledby="h-results">
+  <h2 id="h-results"><span class="n">4</span> Results</h2>
+  <div
+    class="tabs"
+    role="tablist"
+    aria-label="Results by agent"
+    tabindex="-1"
+    (keydown)="onTabKey($event)"
+  >
+    @for (x of tabs; track x.id) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'tab-' + x.id"
+        [attr.aria-selected]="tab() === x.id"
+        [attr.aria-controls]="'panel-' + x.id"
+        [tabindex]="tab() === x.id ? 0 : -1"
+        (click)="tab.set(x.id)"
+      >
+        <span class="dot" [attr.data-done]="done().has(x.id)" aria-hidden="true"></span>
+        {{ x.label }}
+      </button>
+    }
+  </div>
+
+  <div
+    role="tabpanel"
+    class="panel"
+    [id]="'panel-' + tab()"
+    [attr.aria-labelledby]="'tab-' + tab()"
+    tabindex="0"
+  >
+    @if (!done().has(tab())) {
+      <p class="empty">{{ label[tab()] }}’s results appear here when it finishes.</p>
+    } @else {
+      @switch (tab()) {
+        @case ('site_analysis') {
+          @let site = r.results.site_analysis;
+          <ul class="facts">
+            @for (f of site.facts; track $index) {
+              <li>
+                <span>{{ f.label }}</span>
+                <span class="src">
+                  @if (f.source.url) {
+                    <a [href]="f.source.url" target="_blank" rel="noopener">{{ f.source.title }}</a>
+                  } @else {
+                    {{ f.source.title }}
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+        @case ('market_research') {
+          @let m = r.results.market_research;
+          <p class="summary">{{ m.summary }}</p>
+          <h3 class="sub">Facts ({{ m.facts.length }})</h3>
+          <ul class="facts">
+            @for (f of m.facts; track $index) {
+              <li>
+                <span>{{ f.label }}</span>
+                <span class="src">{{ f.value }} · {{ f.source.type }}</span>
+              </li>
+            }
+          </ul>
+          @if (m.research_gaps.length) {
+            <details class="more-list">
+              <summary>What it couldn’t find ({{ m.research_gaps.length }})</summary>
+              <ul>
+                @for (g of m.research_gaps; track $index) {
+                  <li>{{ g }}</li>
+                }
+              </ul>
+            </details>
+          }
+        }
+        @case ('competitors') {
+          @for (g of r.results.competitors; track g.business_type) {
+            <app-competitor-group [group]="g" />
+          }
+        }
+        @case ('segments') {
+          @let s = r.results.segments;
+          <p class="summary">{{ s.summary }}</p>
+          <p class="muted">
+            Income class:
+            {{ s.income_class.class_id ?? 'not found' }} (confidence
+            {{ s.income_class.confidence }})
+          </p>
+          @for (g of s.groups; track $index) {
+            <h3 class="sub">{{ g.topic }}: {{ g.label }}</h3>
+            <ul class="statements">
+              @for (st of g.statements; track $index) {
+                <li>
+                  {{ st.text }}
+                  <span class="conf">{{ st.kind }} · {{ st.confidence }} confidence</span>
+                </li>
+              }
+            </ul>
+          }
+        }
+        @case ('gap_analysis') {
+          <p class="summary">{{ r.results.gap_analysis.summary }}</p>
+        }
+        @case ('supervisor') {
+          <p class="summary">Decision: {{ r.results.supervisor.decision }}</p>
+          <ul class="statements">
+            @for (i of r.results.supervisor.open_issues; track $index) {
+              <li>{{ i }}</li>
+            }
+          </ul>
+        }
+      }
+    }
+  </div>
+</section>
