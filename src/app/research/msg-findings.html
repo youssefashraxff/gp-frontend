@@ -18,7 +18,12 @@
           }
         </header>
 
-        @if (w.hero; as h) {
+        @if (w.best !== null) {
+          <p class="hero">
+            <span class="num mono">{{ w.best }} <small>/15</small></span>
+            <span class="num-label">Best opportunity's score</span>
+          </p>
+        } @else if (w.hero; as h) {
           <p class="hero">
             <span class="num mono"
               >{{ h.value }}
@@ -42,10 +47,10 @@
           <button
             type="button"
             class="open"
-            [attr.aria-label]="'Open the full ' + w.label + ' report, ' + w.count + ' facts'"
+            [attr.aria-label]="'Open the full ' + w.label + ' report, ' + w.count + ' ' + w.noun[1]"
             (click)="store.openReport(w.field)"
           >
-            {{ w.count }} {{ w.count === 1 ? 'fact' : 'facts' }}
+            {{ w.count }} {{ w.count === 1 ? w.noun[0] : w.noun[1] }}
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
           </button>
         </footer>

@@ -11,7 +11,7 @@
 export interface ResearchOutput {
   site_analysis: AgentOutput;
   market: AgentOutput;
-  gaps: AgentOutput;
+  gaps: GapsOutput;
   segments: AgentOutput;
   competitors: AgentOutput;
   supervisor_review: SupervisorReview;
@@ -53,6 +53,94 @@ export interface Evidence {
     title?: string;
   };
   retrieved_at: string;
+}
+/**
+ * Gap analysis (spec 6.3): the ranked opportunities, best first.
+ */
+export interface GapsOutput {
+  /**
+   * Short text for the summary card.
+   */
+  summary: string;
+  opportunities: Opportunity[];
+  /**
+   * Requested business types the evidence speaks against.
+   */
+  not_suitable: NotSuitable[];
+  /**
+   * Opportunities the code checks removed, and why (for the Supervisor).
+   */
+  dropped: DroppedOpportunity[];
+}
+/**
+ * One business opportunity. One business type can appear as both kinds (e.g. cafes saturated, specialty coffee missing).
+ */
+export interface Opportunity {
+  rank: number;
+  /**
+   * The business type it belongs to, e.g. 'cafes'.
+   */
+  business_type: string;
+  /**
+   * The opportunity itself, e.g. 'specialty coffee with work space'.
+   */
+  concept: string;
+  /**
+   * saturated: demand is proven, win by being different. missing: the area lacks it.
+   */
+  situation: "saturated" | "missing";
+  /**
+   * user: a business type the user asked about. research: found by the agent.
+   */
+  origin: "user" | "research";
+  /**
+   * How it wins (saturated) or why the demand is there (missing).
+   */
+  reason: string;
+  demand: CriterionScore;
+  competition: CriterionScore;
+  fit: CriterionScore;
+  /**
+   * demand + competition + fit, added in code (no weights); the rank sorts by it.
+   */
+  total: number;
+  nearest_competitor?: Fact1;
+}
+/**
+ * One criterion, 1 (weak) to 5 (strong). competition: 5 = competitors weak or far.
+ */
+export interface CriterionScore {
+  score: number;
+  reason: string;
+  /**
+   * @minItems 1
+   */
+  evidence: [Fact, ...Fact[]];
+}
+/**
+ * One fact and its evidence.
+ */
+export interface Fact1 {
+  /**
+   * What the fact is, e.g. 'nearest main road'.
+   */
+  label: string;
+  value: unknown;
+  unit?: string;
+  evidence: Evidence;
+}
+export interface NotSuitable {
+  business_type: string;
+  reason: string;
+  /**
+   * @minItems 1
+   */
+  evidence: [Fact, ...Fact[]];
+}
+export interface DroppedOpportunity {
+  business_type: string;
+  concept: string;
+  why: string;
 }
 export interface SupervisorReview {
   decision: "finish" | "rerun" | "escalate";

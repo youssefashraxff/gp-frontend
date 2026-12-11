@@ -340,5 +340,19 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
       .join(' ');
     return { summary: summary || 'No audience found.', facts: [] };
   }
+  if (field === 'gaps' && Array.isArray(v['opportunities'])) {
+    // GapsOutput: the card counts the sources behind every score; the report lists the ranking.
+    const seen = new Set<string>();
+    const facts: Fact[] = [
+      ...v['opportunities'].flatMap((o: Json) =>
+        ['demand', 'competition', 'fit'].flatMap((k) => o[k]?.['evidence'] ?? []),
+      ),
+      ...(v['not_suitable'] ?? []).flatMap((n: Json) => n['evidence'] ?? []),
+    ].filter((f: Fact) => {
+      const key = `${f.label}|${f.evidence.source.ref}`;
+      return !seen.has(key) && !!seen.add(key);
+    });
+    return { summary: v['summary'] ?? '', facts };
+  }
   return { summary: v['summary'] ?? '', facts: v['facts'] ?? [] };
 }

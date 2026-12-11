@@ -2,12 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { AGENT_ICONS } from './msg-findings';
 import { AgentField, AGENTS, formatValue } from './research.model';
 import { ResearchStore } from './research.store';
+import type { GapsOutput } from '../shared/schemas/research_output.schema';
+import { GapOpportunities } from './gap-opportunities';
 import { SourceButton } from './source-button';
 
 /** The full report of one agent, opened in the chat (FR-9), with edit and rerun (E7). */
 @Component({
   selector: 'app-msg-report',
-  imports: [SourceButton],
+  imports: [SourceButton, GapOpportunities],
   template: `
     @if (out(); as o) {
       <article class="report" [attr.aria-busy]="rerunning()" [attr.aria-labelledby]="'r-' + uid">
@@ -44,17 +46,21 @@ import { SourceButton } from './source-button';
           <p class="summary">{{ o.summary }}</p>
         }
 
-        <dl>
-          @for (f of o.facts; track $index) {
-            <div class="fact">
-              <dt>{{ f.label }}</dt>
-              <dd>
-                <span class="value">{{ format(f) }}</span>
-                <app-source-button [fact]="f" [from]="label()" />
-              </dd>
-            </div>
-          }
-        </dl>
+        @if (gaps(); as g) {
+          <app-gap-opportunities [gaps]="g" />
+        } @else {
+          <dl>
+            @for (f of o.facts; track $index) {
+              <div class="fact">
+                <dt>{{ f.label }}</dt>
+                <dd>
+                  <span class="value">{{ format(f) }}</span>
+                  <app-source-button [fact]="f" [from]="label()" />
+                </dd>
+              </div>
+            }
+          </dl>
+        }
       </article>
     }
   `,
@@ -75,6 +81,11 @@ export class MsgReport {
     () => AGENTS.find((a) => a.field === this.field())?.label ?? '',
   );
   protected readonly icon = computed(() => AGENT_ICONS[this.field()] ?? '');
+  /** Gap analysis shows its ranked opportunities instead of a list of facts. */
+  protected readonly gaps = computed(() => {
+    const v = this.field() === 'gaps' ? this.store.fields()?.['gaps'] : null;
+    return v && typeof v === 'object' && 'opportunities' in v ? (v as GapsOutput) : null;
+  });
   protected readonly rerunning = computed(() => this.store.rerunning().includes(this.field()));
 
   protected startEdit() {

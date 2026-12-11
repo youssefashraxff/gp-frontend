@@ -30,13 +30,19 @@ export class MsgFindings {
     AGENTS.filter((a) => a.field !== 'supervisor_review').map((a) => {
       const out = this.store.output(a.field);
       const facts = out?.facts ?? [];
+      // Gaps counts its ranked opportunities, and leads with the best one's total.
+      const raw = this.store.fields()?.[a.field] as
+        { opportunities?: { total: number }[] } | undefined;
+      const opps = a.field === 'gaps' ? raw?.opportunities : undefined;
       return {
         ...a,
         summary: out?.summary ?? '',
         // The first numeric fact becomes the widget's big number.
-        hero: facts.find((f) => typeof f.value === 'number') ?? null,
+        hero: opps ? null : (facts.find((f) => typeof f.value === 'number') ?? null),
+        best: opps?.[0]?.total ?? null,
         sources: facts.slice(0, 2),
-        count: facts.length,
+        count: opps ? opps.length : facts.length,
+        noun: opps ? ['opportunity', 'opportunities'] : ['fact', 'facts'],
         rerunning: this.store.rerunning().includes(a.field),
       };
     }),
