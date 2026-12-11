@@ -183,3 +183,26 @@ describe('outputOf', () => {
     });
   });
 });
+
+describe('outputOf gaps', () => {
+  it('keeps the summary and gathers the sources behind every score once', () => {
+    const fact = {
+      label: 'Cafés within 1 km',
+      value: 6,
+      evidence: {
+        fact_type: 'computable',
+        source: { kind: 'function', ref: 'competitors' },
+        retrieved_at: '2026-12-11',
+      },
+    };
+    const score = { score: 4, reason: 'r', evidence: [fact] };
+    const out = outputOf('gaps', {
+      summary: 'Specialty coffee is missing.',
+      opportunities: [{ rank: 1, demand: score, competition: score, fit: score }],
+      not_suitable: [],
+      dropped: [],
+    });
+    expect(out?.summary).toBe('Specialty coffee is missing.');
+    expect(out?.facts.length).toBe(1);
+  });
+});

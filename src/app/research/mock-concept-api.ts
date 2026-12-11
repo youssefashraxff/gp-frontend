@@ -208,10 +208,34 @@ function sampleOutput(input: ConceptInput): ResearchOutput {
     },
     gaps: {
       summary: 'No co-working space within a ten-minute walk, and cafés nearby close early.',
-      facts: [
-        fact('Co-working spaces within 800 m', 0, places),
-        fact('Cafés open after 11 pm', 1, places),
+      opportunities: [
+        {
+          rank: 1,
+          business_type: 'co-working',
+          concept: 'Café with quiet work space',
+          situation: 'missing',
+          origin: 'research',
+          reason: 'Residents ask for places to work, and none is within a ten-minute walk.',
+          demand: {
+            score: 4,
+            reason: 'Remote work is mentioned often in the residents group.',
+            evidence: [fact('Co-working spaces within 800 m', 0, places)],
+          },
+          competition: {
+            score: 5,
+            reason: 'No co-working space nearby.',
+            evidence: [fact('Co-working spaces within 800 m', 0, places)],
+          },
+          fit: {
+            score: 3,
+            reason: 'Ground-floor unit on a quiet street.',
+            evidence: [fact('Cafés open after 11 pm', 1, places)],
+          },
+          total: 12,
+        },
       ],
+      not_suitable: [],
+      dropped: [],
     },
     segments: {
       summary: 'Remote workers from nearby compounds on weekdays; families in the evening.',
