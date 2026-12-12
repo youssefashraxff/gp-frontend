@@ -8,10 +8,11 @@ import {
 } from '@angular/core';
 import { ResearchStore } from './research.store';
 
-const SHOWN = 5;
+const SHOWN = 3;
 
 /**
- * What the agents are doing right now, as it happens: the newest line shimmers, the ones
+ * What the agents are doing right now, as it happens, at the bottom of the chat (after the
+ * newest message, like a chat assistant's "Running…" line): the newest line shimmers, the two
  * before it fade out above it, and a clock counts up. It reads the run log the backend
  * streams (searches with their query, pages read, summaries being written), so the chat never
  * sits on a still picture while the agents work.
@@ -63,10 +64,10 @@ export class ActivityFeed {
     inject(DestroyRef).onDestroy(() => clearInterval(tick));
   }
 
-  /** Shown while the research runs; hidden once it is done. */
+  /** Shown while the agents work; hidden once done, and while paused (the banner says so). */
   protected readonly visible = computed(() => {
     const s = this.store.phaseStatus();
-    return s === 'queued' || s === 'running' || s === 'waiting_for_expert';
+    return s === 'queued' || s === 'running' || this.store.rerunning().length > 0;
   });
   private readonly lines = computed(() => this.store.activity());
   protected readonly latest = computed(() => {

@@ -8,7 +8,7 @@
 export type ConceptStatus = "created" | "in_progress" | "awaiting_approval" | "completed" | "failed";
 
 /**
- * A stored concept, as returned by POST /concepts.
+ * A stored concept, as returned by POST /concept and GET /concepts. title: a short name for the chat list (area + what was asked, e.g. 'New Cairo: best business for the plot'), worked out by the API, never typed in.
  */
 export interface Concept {
   concept_id: string;
@@ -16,6 +16,7 @@ export interface Concept {
   status: ConceptStatus;
   current_phase: "research" | "brand_design" | "visuals" | "investment";
   created_at: string;
+  title?: string;
 }
 export interface ConceptInput {
   site: SiteLocation;

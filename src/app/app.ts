@@ -58,7 +58,7 @@ export class App {
     const open = this.store.conversation();
     if (open) return open.title;
     const c = this.store.concept();
-    return c ? c.input.site.name || 'Pinned site' : 'New research';
+    return c ? c.title || c.input.site.name || 'Pinned site' : 'New research';
   });
   protected readonly subtitle = computed(() => {
     const open = this.store.conversation();
@@ -88,7 +88,7 @@ export class App {
 
   protected runTitle(r: Concept) {
     const s = r.input.site;
-    return r.input.preferences || s.name || `${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`;
+    return r.title || r.input.preferences || s.name || 'Pinned site';
   }
 
   protected runStatus(r: Concept) {

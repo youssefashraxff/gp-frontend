@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Avatar } from '../ui/avatar';
+import { ActivityFeed } from './activity-feed';
 import { EscalationCard } from './escalation-card';
 import { MsgAgent } from './msg-agent';
 import { MsgChat } from './msg-chat';
@@ -28,6 +29,7 @@ import { ResearchStore } from './research.store';
   selector: 'app-chat-view',
   imports: [
     Avatar,
+    ActivityFeed,
     EscalationCard,
     MsgSite,
     MsgRun,
