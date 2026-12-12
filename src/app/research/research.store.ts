@@ -12,7 +12,7 @@ import type {
   SupervisorReview,
 } from '../shared/schemas/research_output.schema';
 import { ConceptApi } from './concept-api';
-import { findPlace } from './places';
+import { findPlace, goalOf } from './places';
 import {
   AgentField,
   AgentOutput,
@@ -165,14 +165,16 @@ export class ResearchStore {
     this.add({ role: 'user', text });
     if (!this.concept()) {
       const place = findPlace(text);
+      // Words that aren't a place are the person's goal, not the site's name.
+      const goal = place ? goalOf(text) : text;
       return place
         ? this.reply(
             'Here’s the site. Move the pin if it’s off, add business types if you like, then start.',
-            { kind: 'site', site: place },
+            { kind: 'site', site: { ...place, goal } },
           )
         : this.reply(
-            'I couldn’t place that. Drop the pin on the map, or paste coordinates like 30.0074, 31.4913.',
-            { kind: 'site', site: { name: text, lat: null, lng: null } },
+            'Got it. Where is the site? Drop the pin on the map, or paste its coordinates or a Google Maps link.',
+            { kind: 'site', site: { name: '', lat: null, lng: null, goal } },
           );
     }
     if (this.running())
@@ -200,6 +202,7 @@ export class ResearchStore {
       .start({
         site: { lat: site.lat, lng: site.lng, ...(site.name ? { name: site.name } : {}) },
         business_types: businessTypes,
+        ...(site.goal ? { preferences: site.goal } : {}),
       })
       .subscribe({
         next: (concept) => {
@@ -232,10 +235,18 @@ export class ResearchStore {
       next: (concept) => {
         this.concept.set(concept);
         const site = concept.input.site;
-        this.add({ role: 'user', text: site.name || `${site.lat}, ${site.lng}` });
+        this.add({
+          role: 'user',
+          text: concept.input.preferences || site.name || `${site.lat}, ${site.lng}`,
+        });
         this.reply('', {
           kind: 'site',
-          site: { name: site.name ?? '', lat: site.lat, lng: site.lng },
+          site: {
+            name: site.name ?? '',
+            lat: site.lat,
+            lng: site.lng,
+            goal: concept.input.preferences,
+          },
           locked: true,
         });
         this.reply('Picking up this research where it is.', { kind: 'run' });

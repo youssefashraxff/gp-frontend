@@ -270,6 +270,8 @@ export interface SiteDraft {
   name: string;
   lat: number | null;
   lng: number | null;
+  /** What the person wants from this site, in their words (sent as `preferences`). */
+  goal?: string;
 }
 
 /**
