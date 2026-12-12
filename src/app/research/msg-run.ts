@@ -18,7 +18,6 @@ const STAGES = [...new Set(AGENTS.map((a) => a.stage))].map((stage) =>
       <ol class="stages">
         @for (stage of stages; track $index; let s = $index) {
           <li class="stage" [attr.aria-label]="'Stage ' + (s + 1)">
-            <p class="stage-no" aria-hidden="true">Stage {{ s + 1 }}</p>
             <ul class="agents">
               @for (a of stage; track a.agent) {
                 @let rerun = store.rerunning().includes(a.field);

@@ -13,7 +13,10 @@ import { ResearchStore } from './research.store';
 import { SiteMap } from './site-map';
 import { parseCoords } from './places';
 
-/** E3 as a chat message: the map, the pin, optional business types, and Start. */
+/**
+ * E3 as a chat message: a small map of the site. Locked, it confirms the place the chat
+ * understood; open (no place in the message yet), you drop the pin and use it.
+ */
 @Component({
   selector: 'app-msg-site',
   imports: [SiteMap],
@@ -30,8 +33,6 @@ export class MsgSite implements OnInit {
   protected readonly lat = signal('');
   protected readonly lng = signal('');
   protected readonly goal = signal('');
-  protected readonly types = signal<string[]>([]);
-  protected readonly typeDraft = signal('');
   protected readonly tried = signal(false);
 
   protected readonly pin = computed(() => {
@@ -68,19 +69,6 @@ export class MsgSite implements OnInit {
     this.lng.set(p.lng.toFixed(5));
   }
 
-  protected addType(e: Event) {
-    e.preventDefault();
-    const t = this.typeDraft().trim();
-    if (t && !this.types().includes(t)) this.types.update((ts) => [...ts, t]);
-    this.typeDraft.set('');
-    // The [value] binding may not see the typed text yet, so clear the box directly.
-    (e.target as HTMLInputElement).value = '';
-  }
-
-  protected removeType(t: string) {
-    this.types.update((ts) => ts.filter((x) => x !== t));
-  }
-
   protected start(e: Event) {
     e.preventDefault();
     this.tried.set(true);
@@ -89,7 +77,7 @@ export class MsgSite implements OnInit {
     this.store.start(
       this.message().id,
       { name: this.name().trim(), ...pin, goal: this.goal().trim() },
-      this.types(),
+      [],
     );
   }
 

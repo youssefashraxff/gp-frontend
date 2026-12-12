@@ -63,6 +63,8 @@ export class ResearchStore {
   private log: LogEntry[] = [];
   /** The free chat so far, for the assistant's context. */
   private chatLog: ChatTurn[] = [];
+  /** What the person wants from the site, kept while we ask where the site is. */
+  private goal = '';
   private chatSub?: Subscription;
   private logKeys = new Set<string>();
   readonly answers = signal<Record<string, string>>({});
@@ -175,18 +177,21 @@ export class ResearchStore {
     if (!text || this.readOnly()) return;
     this.add({ role: 'user', text });
     if (!this.concept()) {
+      // Plain chat: a message with a place starts the study; without one, we ask where.
       const place = findPlace(text);
       // Words that aren't a place are the person's goal, not the site's name.
-      const goal = place ? goalOf(text) : text;
-      return place
-        ? this.reply(
-            'Here’s the site. Move the pin if it’s off, add business types if you like, then start.',
-            { kind: 'site', site: { ...place, goal } },
-          )
-        : this.reply(
-            'Got it. Where is the site? Drop the pin on the map, or paste its coordinates or a Google Maps link.',
-            { kind: 'site', site: { name: '', lat: null, lng: null, goal } },
-          );
+      const goal = (place ? goalOf(text) : text) || this.goal;
+      this.goal = goal;
+      if (!place)
+        return this.reply(
+          'Sure. Where is the place? Paste its Google Maps link or coordinates here, or drop the pin on the map.',
+          { kind: 'site', site: { name: '', lat: null, lng: null, goal } },
+        );
+      this.reply(
+        'Got it. I’ll study this location for you: the area and the roads around it, the local market, similar places nearby, the people who live here, and which businesses are missing. It takes about 15 to 20 minutes.',
+        { kind: 'site', site: { ...place, goal }, locked: true },
+      );
+      return this.start(this.messages().at(-1)!.id, { ...place, goal }, []);
     }
     this.ask(text);
   }
@@ -240,7 +245,7 @@ export class ResearchStore {
           this.concept.set(concept);
           this.phaseStatus.set('queued');
           this.reply(
-            'On it. Six agents are researching the site. I’ll ask you if the data isn’t enough.',
+            'Starting now. Each part appears here as soon as it’s ready, and I’ll ask you if I need anything.',
             { kind: 'run' },
           );
           remember(concept.concept_id);
@@ -429,6 +434,7 @@ export class ResearchStore {
     this.logKeys = new Set();
     this.chatSub?.unsubscribe();
     this.chatLog = [];
+    this.goal = '';
     this.answers.set({});
     this.activity.set([]);
     this.fields.set(null);
