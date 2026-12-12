@@ -424,7 +424,7 @@ export function audienceOf(value: unknown): { label: string; statements: string[
 
 /**
  * The facts a chat reply's [n] references count, in the backend's order (reply.py
- * `facts_of`): the result's own facts, then the evidence behind Gap's scores, at most 60.
+ * `facts_of`): the result's own facts, then the evidence behind Gap's scores, at most 80.
  */
 export function replyFacts(value: unknown): Fact[] {
   const v = value as Json | undefined;
@@ -433,5 +433,5 @@ export function replyFacts(value: unknown): Fact[] {
   for (const o of v['opportunities'] ?? [])
     for (const k of ['demand', 'competition', 'fit']) facts.push(...(o[k]?.['evidence'] ?? []));
   for (const n of v['not_suitable'] ?? []) facts.push(...(n['evidence'] ?? []));
-  return facts.filter((f) => f && typeof f === 'object' && f['label']).slice(0, 60) as Fact[];
+  return facts.filter((f) => f && typeof f === 'object' && f['label']).slice(0, 80) as Fact[];
 }
