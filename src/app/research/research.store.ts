@@ -51,8 +51,12 @@ export class ResearchStore {
   readonly phaseStatus = signal<PhaseStatus | null>(null);
   readonly lastEvent = signal<ProgressEvent | null>(null);
   readonly agents = signal<AgentStates>(initialAgentStates());
-  /** The question the composer answers: the first open one. */
-  readonly escalation = computed(() => this.openQuestions()[0] ?? null);
+  /** The question the composer answers: the first open one, while the run waits for it. */
+  readonly escalation = computed(() => {
+    const status = this.phaseStatus();
+    if (status !== 'waiting_for_expert' && status !== null) return null;
+    return this.openQuestions()[0] ?? null;
+  });
   /** Every question the run waits on. One pause can ask several (spec 5.4). */
   readonly openQuestions = signal<Escalation[]>([]);
   /** The run log streamed by the backend, without duplicates. */
@@ -360,6 +364,12 @@ export class ResearchStore {
     fresh.forEach((e) => this.logKeys.add(entryKey(e)));
     this.log.push(...fresh);
     if (fresh.length) this.activity.set(activityFromLog(this.log));
+    // A question answered (here, in another tab, or before a refresh) is no longer open.
+    const answeredIds = new Set(
+      this.log.filter((e) => e.type === 'answer').map((e) => e.escalation_id),
+    );
+    if (this.openQuestions().some((q) => answeredIds.has(q.escalation_id)))
+      this.openQuestions.update((qs) => qs.filter((q) => !answeredIds.has(q.escalation_id)));
     // During a rerun the earlier, finished agents stay done.
     if (!this.rerunning().length)
       this.agents.update((a) =>
@@ -380,6 +390,7 @@ export class ResearchStore {
         this.reply('', { kind: 'question', escalationId: q.escalation_id });
         this.api.escalation(c.concept_id, q.escalation_id!).subscribe((e) => {
           if (e.status !== 'open' && e.status !== 'reminded') return;
+          if (this.answers()[e.escalation_id]) return; // answered while it was loading
           const at = (x: Escalation) =>
             this.log.findIndex((l) => l.escalation_id === x.escalation_id);
           this.openQuestions.update((qs) => [...qs, e].sort((a, b) => at(a) - at(b)));
