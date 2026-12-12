@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AgentName, AGENTS, humanize } from './research.model';
 import { ResearchStore } from './research.store';
+import { ActivityFeed } from './activity-feed';
 
 /** AGENTS grouped by `stage`: agents in one stage run side by side, stages run in order. */
 const STAGES = [...new Set(AGENTS.map((a) => a.stage))].map((stage) =>
@@ -13,6 +14,7 @@ const STAGES = [...new Set(AGENTS.map((a) => a.stage))].map((stage) =>
  */
 @Component({
   selector: 'app-msg-run',
+  imports: [ActivityFeed],
   template: `
     <section class="pipeline" aria-label="Research agents">
       <ol class="stages">
@@ -58,6 +60,7 @@ const STAGES = [...new Set(AGENTS.map((a) => a.stage))].map((stage) =>
           </li>
         }
       </ol>
+      <app-activity-feed />
     </section>
   `,
   styleUrl: './msg-run.scss',
@@ -68,6 +71,6 @@ export class MsgRun {
   protected readonly stages = STAGES;
   protected stepOf(agent: AgentName) {
     const step = this.store.agents()[agent].step;
-    return step ? humanize(step) + '…' : 'Working…';
+    return step ? humanize(step) : 'Working…';
   }
 }

@@ -4,7 +4,9 @@ import {
   applyProgress,
   bySection,
   DEPENDENTS,
+  activityFromLog,
   agentsFromLog,
+  humanize,
   initialAgentStates,
   numberParts,
   outputOf,
@@ -204,5 +206,28 @@ describe('outputOf gaps', () => {
     });
     expect(out?.summary).toBe('Specialty coffee is missing.');
     expect(out?.facts.length).toBe(1);
+  });
+});
+
+describe('the live activity feed', () => {
+  it('lists starts, steps and ends, and running agents keep their latest step', () => {
+    const log = [
+      { type: 'progress', t: '1', phase_step_agent: 'market_research', phase_step: 'started' },
+      {
+        type: 'progress',
+        t: '2',
+        phase_step_agent: 'market_research',
+        phase_step: 'Searching the web: rents',
+      },
+    ] as Parameters<typeof activityFromLog>[0];
+    expect(activityFromLog(log).map((l) => `${l.agent}: ${l.text}`)).toEqual([
+      'Market: Started',
+      'Market: Searching the web: rents',
+    ]);
+    expect(agentsFromLog(log)['market_research']).toEqual({
+      state: 'running',
+      step: 'Searching the web: rents',
+    });
+    expect(humanize('fetching_roads')).toBe('Fetching roads');
   });
 });

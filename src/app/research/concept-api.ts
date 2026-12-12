@@ -12,6 +12,7 @@ import type { ProgressEvent } from '../shared/schemas/progress_event.schema';
 /** The gp-backend routes the UI uses (spec 5.3). Swapped for MockConceptApi in demo mode. */
 export abstract class ConceptApi {
   abstract start(input: ConceptInput): Observable<Concept>;
+  abstract concept(conceptId: string): Observable<Concept>;
   abstract progress(conceptId: string): Observable<ProgressEvent>;
   abstract research(conceptId: string): Observable<PhaseResult>;
   abstract escalation(conceptId: string, escalationId: string): Observable<Escalation>;
@@ -26,6 +27,10 @@ export class HttpConceptApi extends ConceptApi {
 
   start(input: ConceptInput) {
     return this.http.post<Concept>(`${this.api}/concept`, input);
+  }
+
+  concept(conceptId: string) {
+    return this.http.get<Concept>(`${this.api}/concept/${conceptId}`);
   }
 
   progress(conceptId: string) {

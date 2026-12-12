@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable, of, Subject, timer } from 'rxjs';
+import { Observable, of, Subject, throwError, timer } from 'rxjs';
 import { map } from 'rxjs/operators';
 import type { Concept } from '../shared/schemas/concept.schema';
 import type { ConceptInput } from '../shared/schemas/concept_input.schema';
@@ -61,6 +61,11 @@ export class MockConceptApi extends ConceptApi {
     // Start after the caller has subscribed to progress().
     setTimeout(() => this.play(concept.concept_id, FIRST_RUN), STEP_MS);
     return timer(400).pipe(map(() => concept));
+  }
+
+  // shortcut: the demo keeps no runs, so a reopened demo run is not found.
+  concept(): Observable<Concept> {
+    return throwError(() => new Error('The demo keeps no runs.'));
   }
 
   progress(): Observable<ProgressEvent> {

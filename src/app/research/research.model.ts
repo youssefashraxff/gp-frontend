@@ -67,7 +67,8 @@ export function agentsFromLog(log: LogEntry[]): AgentStates {
   const open = new Map<string, AgentName>();
   for (const e of log) {
     if (e.type === 'progress' && known(e.phase_step_agent)) {
-      next[e.phase_step_agent] = { state: e.phase_step === 'done' ? 'done' : 'running' };
+      const step = e.phase_step === 'started' || e.phase_step === 'done' ? undefined : e.phase_step;
+      next[e.phase_step_agent] = { state: e.phase_step === 'done' ? 'done' : 'running', step };
     } else if (e.type === 'question' && known(e.agent)) {
       open.set(e.escalation_id ?? '', e.agent);
       next[e.agent] = { state: 'needs_you' };
@@ -81,6 +82,32 @@ export function agentsFromLog(log: LogEntry[]): AgentStates {
     }
   }
   return next;
+}
+
+/** One line of the live activity feed: what an agent did, and when. */
+export interface ActivityLine {
+  agent: string;
+  text: string;
+  t: string;
+}
+
+/**
+ * The live activity feed from the run log: agents starting and finishing, and the steps they
+ * report in between ("Searching the web: …"), oldest first.
+ */
+export function activityFromLog(log: LogEntry[]): ActivityLine[] {
+  const label = (a: string | undefined) => AGENTS.find((x) => x.agent === a)?.label ?? a ?? '';
+  return log.flatMap((e): ActivityLine[] => {
+    if (e.type !== 'progress' || !e.phase_step) return [];
+    const agent = label(e.phase_step_agent);
+    const text =
+      e.phase_step === 'started'
+        ? 'Started'
+        : e.phase_step === 'done'
+          ? 'Finished'
+          : humanize(e.phase_step);
+    return [{ agent, text, t: e.t }];
+  });
 }
 
 /** A log entry's identity, to drop the copies a reconnect sends again. */
@@ -228,7 +255,9 @@ export interface DocView {
 
 /** "fetching_roads" → "Fetching roads" */
 export const humanize = (step: string) =>
-  (step.charAt(0).toUpperCase() + step.slice(1)).replaceAll('_', ' ').replace(':', ': ');
+  /\s/.test(step)
+    ? step // already a sentence ("Searching the web: …")
+    : (step.charAt(0).toUpperCase() + step.slice(1)).replaceAll('_', ' ').replace(':', ': ');
 
 /** A fact's value as one short line of text (lists cut to the first few). Never raw JSON. */
 export const formatValue = (fact: Fact) =>

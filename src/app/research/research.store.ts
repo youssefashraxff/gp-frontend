@@ -19,6 +19,8 @@ import {
   AGENTS,
   AgentStates,
   agentsFromLog,
+  activityFromLog,
+  ActivityLine,
   applyProgress,
   Conversation,
   DEPENDENTS,
@@ -57,6 +59,10 @@ export class ResearchStore {
   private log: LogEntry[] = [];
   private logKeys = new Set<string>();
   readonly answers = signal<Record<string, string>>({});
+  /** The live activity feed: what the agents are doing, oldest first. */
+  readonly activity = signal<ActivityLine[]>([]);
+  /** Why the run is being retried, while it is (e.g. the model provider is out of credits). */
+  readonly notice = computed(() => this.lastEvent()?.message ?? null);
   readonly answering = signal(false);
   readonly fields = signal<Record<string, unknown> | null>(null);
   readonly rerunning = signal<AgentField[]>([]);
@@ -141,6 +147,7 @@ export class ResearchStore {
   }
 
   open(c: Conversation) {
+    remember(null);
     this.reset();
     this.conversation.set(c);
     for (const m of c.messages) this.add(m);
@@ -199,6 +206,7 @@ export class ResearchStore {
             'On it. Six agents are researching the site. I’ll ask you if the data isn’t enough.',
             { kind: 'run' },
           );
+          remember(concept.concept_id);
           this.listen(concept.concept_id);
         },
         error: () => {
@@ -207,6 +215,33 @@ export class ResearchStore {
           this.error.set('The research could not start. Check the connection and try again.');
         },
       });
+  }
+
+  /**
+   * Reopens a run after a refresh (its id is in the link). The backend keeps the run: the
+   * concept gives the site, and the WebSocket's first message carries the whole run log, so
+   * the agents, the activity feed and the open questions come back as they were.
+   */
+  resume(conceptId: string) {
+    this.reset();
+    this.api.concept(conceptId).subscribe({
+      next: (concept) => {
+        this.concept.set(concept);
+        const site = concept.input.site;
+        this.add({ role: 'user', text: site.name || `${site.lat}, ${site.lng}` });
+        this.reply('', {
+          kind: 'site',
+          site: { name: site.name ?? '', lat: site.lat, lng: site.lng },
+          locked: true,
+        });
+        this.reply('Picking up this research where it is.', { kind: 'run' });
+        this.listen(concept.concept_id);
+      },
+      error: () => {
+        remember(null);
+        this.error.set('That research could not be found. Start a new one.');
+      },
+    });
   }
 
   /** Answers one question: the card's own, or (from the composer) the first open one. */
@@ -271,6 +306,12 @@ export class ResearchStore {
     this.reply(`Noted: ${type}. Brand & design will start from it once Phase 2 is built.`);
   }
 
+  /** The "New research" button: an empty chat, and the link no longer names a run. */
+  newResearch() {
+    remember(null);
+    this.reset();
+  }
+
   reset() {
     this.sub?.unsubscribe();
     this.conversation.set(null);
@@ -283,6 +324,7 @@ export class ResearchStore {
     this.log = [];
     this.logKeys = new Set();
     this.answers.set({});
+    this.activity.set([]);
     this.fields.set(null);
     this.rerunning.set([]);
     this.chosenType.set(null);
@@ -317,6 +359,7 @@ export class ResearchStore {
     const fresh = (event.events ?? []).filter((e) => !this.logKeys.has(entryKey(e)));
     fresh.forEach((e) => this.logKeys.add(entryKey(e)));
     this.log.push(...fresh);
+    if (fresh.length) this.activity.set(activityFromLog(this.log));
     // During a rerun the earlier, finished agents stay done.
     if (!this.rerunning().length)
       this.agents.update((a) =>
@@ -329,6 +372,8 @@ export class ResearchStore {
       const answered = new Set(
         this.log.filter((e) => e.type === 'answer').map((e) => e.escalation_id),
       );
+      for (const a of fresh.filter((e) => e.type === 'answer' && e.escalation_id && e.answer))
+        this.answers.update((x) => ({ ...x, [a.escalation_id!]: a.answer! }));
       for (const q of asked) {
         if (answered.has(q.escalation_id)) continue;
         // The card's place in the chat is kept in log order; the fetches can come back in any order.
@@ -379,3 +424,14 @@ export class ResearchStore {
     }
   }
 }
+
+/** Keeps the open run's id in the link (?run=…), so a refresh reopens it. */
+export function remember(conceptId: string | null) {
+  const url = new URL(location.href);
+  if (conceptId) url.searchParams.set('run', conceptId);
+  else url.searchParams.delete('run');
+  history.replaceState(history.state, '', url);
+}
+
+/** The run id in the link, if any. */
+export const rememberedRun = () => new URL(location.href).searchParams.get('run');
