@@ -154,6 +154,10 @@ export class MockConceptApi extends ConceptApi {
       ),
     );
   }
+
+  chat() {
+    return of('In the demo I can’t answer questions. Run a study on the backend to chat about it.');
+  }
 }
 
 const ev = (kind: Evidence['source']['kind'], ref: string, title: string): Evidence => ({

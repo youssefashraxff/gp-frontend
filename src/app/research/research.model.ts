@@ -302,12 +302,15 @@ export interface Message {
     | 'market-gaps'
     | 'report'
     | 'agent'
+    | 'chat'
     | 'recommendations';
   site?: SiteDraft;
   steps?: ProgressStep[];
   locked?: boolean;
   escalationId?: string;
   field?: AgentField;
+  /** A chat answer still being written. */
+  pending?: boolean;
 }
 
 /** A finished or recorded conversation the store can open from the chat list. */

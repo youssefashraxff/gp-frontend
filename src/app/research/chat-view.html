@@ -15,13 +15,15 @@
         <li
           class="msg"
           [class.msg--user]="m.role === 'user'"
-          [class.msg--wide]="m.kind && m.kind !== 'text'"
+          [class.msg--wide]="m.kind && m.kind !== 'text' && m.kind !== 'chat'"
           [class.msg--follow]="m.kind && m.kind !== 'text' && !lead"
         >
           @if (m.role === 'user') {
             <p class="bubble" dir="auto">{{ m.text }}</p>
           } @else {
-            @if (m.text) {
+            @if (m.kind === 'chat') {
+              <app-msg-chat [text]="m.text" [pending]="!!m.pending" />
+            } @else if (m.text) {
               <div class="say">
                 <app-avatar [state]="m.kind === 'question' ? 'listening' : 'idle'" [size]="28" />
                 <p dir="auto">{{ m.text }}</p>

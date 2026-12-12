@@ -12,6 +12,7 @@ import {
 import { Avatar } from '../ui/avatar';
 import { EscalationCard } from './escalation-card';
 import { MsgAgent } from './msg-agent';
+import { MsgChat } from './msg-chat';
 import { MsgFindings } from './msg-findings';
 import { MsgRecs } from './msg-recs';
 import { MsgClaims, MsgGaps, MsgMarketGaps, MsgResult } from './msg-result';
@@ -38,6 +39,7 @@ import { ResearchStore } from './research.store';
     MsgReport,
     MsgRecs,
     MsgAgent,
+    MsgChat,
   ],
   templateUrl: './chat-view.html',
   styleUrl: './chat-view.scss',

@@ -11,7 +11,7 @@ import type {
   RecommendedBusinessType,
   SupervisorReview,
 } from '../shared/schemas/research_output.schema';
-import { ConceptApi } from './concept-api';
+import { ChatTurn, ConceptApi } from './concept-api';
 import { findPlace, goalOf } from './places';
 import {
   AgentField,
@@ -61,6 +61,9 @@ export class ResearchStore {
   readonly openQuestions = signal<Escalation[]>([]);
   /** The run log streamed by the backend, without duplicates. */
   private log: LogEntry[] = [];
+  /** The free chat so far, for the assistant's context. */
+  private chatLog: ChatTurn[] = [];
+  private chatSub?: Subscription;
   private logKeys = new Set<string>();
   readonly answers = signal<Record<string, string>>({});
   /** The live activity feed: what the agents are doing, oldest first. */
@@ -125,7 +128,10 @@ export class ResearchStore {
   }
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.sub?.unsubscribe());
+    inject(DestroyRef).onDestroy(() => {
+      this.sub?.unsubscribe();
+      this.chatSub?.unsubscribe();
+    });
   }
 
   // shortcut: PhaseResult.fields is typed as plain objects; cast to the research_output shapes.
@@ -183,11 +189,30 @@ export class ResearchStore {
             { kind: 'site', site: { name: '', lat: null, lng: null, goal } },
           );
     }
-    if (this.running())
-      return this.reply('The research is still running. The findings will appear here.');
-    this.reply(
-      'I can’t answer free questions about the results yet. Open a finding to read or edit it.',
-    );
+    this.ask(text);
+  }
+
+  /** The free chat: the assistant answers from the run's results, during the run or after. */
+  private ask(text: string) {
+    const c = this.concept();
+    if (!c) return;
+    const history = this.chatLog.slice(-12);
+    this.reply('', { kind: 'chat', pending: true });
+    const id = this.messages().at(-1)!.id;
+    const set = (answer: string, pending: boolean) =>
+      this.messages.update((ms) =>
+        ms.map((m) => (m.id === id ? { ...m, text: answer, pending } : m)),
+      );
+    let answer = '';
+    this.chatSub?.unsubscribe();
+    this.chatSub = this.api.chat(c.concept_id, text, history).subscribe({
+      next: (sofar) => set((answer = sofar), true),
+      complete: () => {
+        set(answer, false);
+        this.chatLog.push({ role: 'user', text }, { role: 'assistant', text: answer });
+      },
+      error: () => set('Sorry, I couldn’t reach the assistant. Try again in a moment.', false),
+    });
   }
 
   /** The pin button: opens a site card without typing. */
@@ -360,6 +385,8 @@ export class ResearchStore {
     this.openQuestions.set([]);
     this.log = [];
     this.logKeys = new Set();
+    this.chatSub?.unsubscribe();
+    this.chatLog = [];
     this.answers.set({});
     this.activity.set([]);
     this.fields.set(null);

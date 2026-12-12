@@ -20,6 +20,14 @@ export abstract class ConceptApi {
   abstract escalation(conceptId: string, escalationId: string): Observable<Escalation>;
   abstract answer(conceptId: string, escalationId: string, answer: string): Observable<unknown>;
   abstract editField(conceptId: string, fieldPath: string, value: unknown): Observable<unknown>;
+  /** The chat assistant's answer about the run: the text so far, each time it grows. */
+  abstract chat(conceptId: string, message: string, history: ChatTurn[]): Observable<string>;
+}
+
+/** One earlier turn of the free chat, sent so the assistant can follow the conversation. */
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  text: string;
 }
 
 @Injectable()
@@ -65,5 +73,35 @@ export class HttpConceptApi extends ConceptApi {
       `${this.api}/concept/${conceptId}/phase/research/field/${encodeURIComponent(fieldPath)}`,
       { value },
     );
+  }
+
+  chat(conceptId: string, message: string, history: ChatTurn[]) {
+    // fetch, not HttpClient: the answer is streamed as plain text and shown as it grows.
+    return new Observable<string>((sub) => {
+      const abort = new AbortController();
+      fetch(`${this.api}/concept/${conceptId}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, history }),
+        signal: abort.signal,
+      })
+        .then(async (res) => {
+          if (!res.ok || !res.body) throw new Error(`chat ${res.status}`);
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let text = '';
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            text += decoder.decode(value, { stream: true });
+            sub.next(text);
+          }
+          sub.complete();
+        })
+        .catch((e: unknown) => {
+          if (!abort.signal.aborted) sub.error(e);
+        });
+      return () => abort.abort();
+    });
   }
 }
