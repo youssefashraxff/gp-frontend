@@ -303,11 +303,14 @@ export interface Message {
     | 'report'
     | 'agent'
     | 'chat'
+    | 'questions'
     | 'recommendations';
   site?: SiteDraft;
   steps?: ProgressStep[];
   locked?: boolean;
   escalationId?: string;
+  /** The questions of one pause, asked together in one card. */
+  escalationIds?: string[];
   field?: AgentField;
   /** A chat answer still being written. */
   pending?: boolean;

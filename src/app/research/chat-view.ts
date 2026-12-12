@@ -13,6 +13,7 @@ import { Avatar } from '../ui/avatar';
 import { EscalationCard } from './escalation-card';
 import { MsgAgent } from './msg-agent';
 import { MsgChat } from './msg-chat';
+import { QuestionsCard } from './questions-card';
 import { MsgFindings } from './msg-findings';
 import { MsgRecs } from './msg-recs';
 import { MsgClaims, MsgGaps, MsgMarketGaps, MsgResult } from './msg-result';
@@ -40,6 +41,7 @@ import { ResearchStore } from './research.store';
     MsgRecs,
     MsgAgent,
     MsgChat,
+    QuestionsCard,
   ],
   templateUrl: './chat-view.html',
   styleUrl: './chat-view.scss',
@@ -55,7 +57,7 @@ export class ChatView {
   protected readonly placeholder = computed(() => {
     const off = this.store.readOnly();
     if (off) return off;
-    if (this.store.escalation()) return 'Type your own answer, or pick one above…';
+    if (this.store.escalation()) return 'Answer the questions above, or ask me anything…';
     if (!this.store.concept()) return 'Enter a place, or drop the pin on the map';
     return 'Ask about this site…';
   });

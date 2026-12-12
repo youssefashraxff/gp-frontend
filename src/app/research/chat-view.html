@@ -57,6 +57,9 @@
               @case ('market-gaps') {
                 <app-msg-market-gaps />
               }
+              @case ('questions') {
+                <app-questions-card [ids]="m.escalationIds!" />
+              }
               @case ('question') {
                 <app-escalation-card [escalationId]="m.escalationId!" />
               }

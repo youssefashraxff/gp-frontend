@@ -1,5 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { concatMap, from, Subscription, toArray } from 'rxjs';
 import type { Concept } from '../shared/schemas/concept.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
 import type {
@@ -173,7 +173,6 @@ export class ResearchStore {
   send(raw: string) {
     const text = raw.trim();
     if (!text || this.readOnly()) return;
-    if (this.escalation()) return this.answer(text);
     this.add({ role: 'user', text });
     if (!this.concept()) {
       const place = findPlace(text);
@@ -304,6 +303,49 @@ export class ResearchStore {
     if (this.concept()?.concept_id === conceptId) return;
     remember(conceptId);
     this.resume(conceptId);
+  }
+
+  /**
+   * Puts a question in the open questions card, or starts a new card when there is none: the
+   * questions of one pause share a card, a later pause gets its own card at the bottom.
+   */
+  private askInCard(id: string) {
+    const card = [...this.messages()].reverse().find((m) => m.kind === 'questions');
+    const open = card?.escalationIds?.every((x) => !this.answers()[x]);
+    if (card && open) {
+      if (card.escalationIds!.includes(id)) return;
+      this.messages.update((ms) =>
+        ms.map((m) => (m.id === card.id ? { ...m, escalationIds: [...m.escalationIds!, id] } : m)),
+      );
+    } else {
+      this.reply('', { kind: 'questions', escalationIds: [id] });
+    }
+  }
+
+  /** Sends every answer of a questions card, in order; the run goes on after the last one. */
+  submitAnswers(answers: Record<string, string>) {
+    const c = this.concept();
+    const ids = Object.keys(answers);
+    if (!c || !ids.length || this.readOnly()) return;
+    this.answering.set(true);
+    this.error.set(null);
+    from(ids)
+      .pipe(
+        concatMap((id) => this.api.answer(c.concept_id, id, answers[id])),
+        toArray(),
+      )
+      .subscribe({
+        next: () => {
+          this.answering.set(false);
+          this.answers.update((a) => ({ ...a, ...answers }));
+          this.openQuestions.update((qs) => qs.filter((q) => !(q.escalation_id in answers)));
+          this.reply('Thanks. The research goes on with your answers.');
+        },
+        error: () => {
+          this.answering.set(false);
+          this.error.set('Your answers were not all sent. Submit again.');
+        },
+      });
   }
 
   /** Answers one question: the card's own, or (from the composer) the first open one. */
@@ -472,7 +514,7 @@ export class ResearchStore {
       for (const q of asked) {
         if (answered.has(q.escalation_id)) continue;
         // The card's place in the chat is kept in log order; the fetches can come back in any order.
-        this.reply('', { kind: 'question', escalationId: q.escalation_id });
+        this.askInCard(q.escalation_id!);
         this.api.escalation(c.concept_id, q.escalation_id!).subscribe((e) => {
           if (e.status !== 'open' && e.status !== 'reminded') return;
           if (this.answers()[e.escalation_id]) return; // answered while it was loading
@@ -491,7 +533,7 @@ export class ResearchStore {
     ) {
       this.api.escalation(c.concept_id, event.escalation_id).subscribe((e) => {
         this.openQuestions.update((qs) => [...qs, e]);
-        this.reply('', { kind: 'question', escalationId: e.escalation_id });
+        this.askInCard(e.escalation_id);
       });
     }
     if (event.progress_status === 'done') {
