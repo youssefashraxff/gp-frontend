@@ -16,7 +16,19 @@
         }
       </p>
       <div class="ask">
-        <h2 [id]="'q-' + escalationId()" dir="auto">{{ questionText() }}</h2>
+        <h2 [id]="'q-' + escalationId()" dir="auto">{{ questionText().head }}</h2>
+        <!-- Anything after the question itself (options, ranges) as lines and lists. -->
+        @for (b of questionText().body; track $index) {
+          @if (b.kind === 'ul') {
+            <ul class="detail">
+              @for (item of b.items; track $index) {
+                <li dir="auto">{{ textOf(item.parts) }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="detail" dir="auto">{{ textOf(b.parts) }}</p>
+          }
+        }
         @if (q.reason) {
           <p class="reason" dir="auto">{{ q.reason }}</p>
         }

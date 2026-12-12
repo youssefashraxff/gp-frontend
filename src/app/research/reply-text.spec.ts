@@ -29,3 +29,20 @@ describe('scrubIds', () => {
     );
   });
 });
+
+import { splitQuestion } from './escalation-card';
+
+describe('splitQuestion', () => {
+  it('keeps the question short and lists what follows', () => {
+    const q = splitQuestion(
+      'Which income class fits the people around the site?\nNet monthly household income:\n- Class 1: 0-15,000 EGP a month\n- Class 2: 15,000-25,000 EGP a month',
+    );
+    expect(q.head).toBe('Which income class fits the people around the site?');
+    expect(q.body.map((b) => b.kind)).toEqual(['p', 'ul']);
+  });
+  it('splits one long line after its question mark', () => {
+    const q = splitQuestion('Which class should this segment use? Net income: class 1: 0-15000.');
+    expect(q.head).toBe('Which class should this segment use?');
+    expect(q.body).toEqual([{ kind: 'p', parts: [{ text: 'Net income: class 1: 0-15000.' }] }]);
+  });
+});

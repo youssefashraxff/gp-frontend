@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GapsOutput } from '../shared/schemas/research_output.schema';
+import { plainText } from './fact-value';
 import { SourceButton } from './source-button';
 
 const CRITERIA = [
@@ -67,7 +68,7 @@ const CRITERIA = [
           </dl>
           @if (o.nearest_competitor; as n) {
             <p class="nearest">
-              Nearest similar place: {{ n.value }}{{ n.unit ? ' ' + n.unit : '' }}
+              Nearest similar place: {{ nearest(n) }}
               <app-source-button [fact]="n" from="Gaps" />
             </p>
           }
@@ -113,4 +114,9 @@ export class GapOpportunities {
   readonly gaps = input.required<GapsOutput>();
   protected readonly criteria = CRITERIA;
   protected readonly five = [1, 2, 3, 4, 5];
+  /** "Pharmacy X, 1,500 m": the value can be a record ({name, distance_m}), not a number. */
+  protected readonly nearest = (n: { value?: unknown; unit?: string }) =>
+    typeof n.value === 'object' && n.value !== null
+      ? plainText(n.value)
+      : `${n.value}${n.unit ? ' ' + n.unit : ''}`;
 }

@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { Inline, parseReply } from './reply-text';
 import { AGENTS, Fact } from './research.model';
 import { FactValue, shortLabel } from './fact-value';
 import { ResearchStore } from './research.store';
@@ -52,7 +53,9 @@ export class EscalationCard {
   );
   protected readonly current = computed(() => this.index() <= 0);
   protected readonly total = computed(() => this.store.openQuestions().length);
-  protected readonly questionText = computed(() => readable(this.q()?.question ?? ''));
+  protected readonly questionText = computed(() => splitQuestion(this.q()?.question ?? ''));
+  protected readonly textOf = (parts: Inline[]) =>
+    parts.map((p) => ('text' in p ? p.text : '')).join('');
   /** Lists and records go behind "Details": the label already says what they hold. */
   protected readonly short = shortLabel;
   protected readonly rich = (f: Fact) => typeof f.value === 'object' && f.value !== null;
@@ -68,6 +71,22 @@ const COORDS = /\(?\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*\)?/;
  * A question as a person reads it: no checklist code ("D7: ") and no raw coordinates
  * ("around 29.98, 31.53" → "around the site").
  */
+/**
+ * The question as a short headline and the rest as lines: the first line (or, in one long
+ * line, the text up to the first question mark), then everything after it.
+ */
+export function splitQuestion(q: string) {
+  const [first, ...more] = q.split('\n');
+  let head = first;
+  let rest = more.join('\n');
+  const ask = first.indexOf('?');
+  if (!more.length && ask > 0 && ask < first.length - 1) {
+    head = first.slice(0, ask + 1);
+    rest = first.slice(ask + 1);
+  }
+  return { head: readable(head), body: parseReply(rest.trim()) };
+}
+
 export const readable = (q: string) =>
   q
     .replace(/^[A-Z]\d+[a-z]?:\s*/, '')

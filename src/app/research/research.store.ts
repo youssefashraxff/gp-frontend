@@ -380,7 +380,15 @@ export class ResearchStore {
     const outputs = event.outputs ?? {};
     const fresh = Object.keys(outputs).filter((f) => !(this.fields() ?? {})[f]);
     if (Object.keys(outputs).length) this.fields.update((f) => ({ ...(f ?? {}), ...outputs }));
-    for (const field of fresh)
+    // In the order the agents finished (a reopened run gets every result at once).
+    const doneAt = (field: string) => {
+      const agent = AGENTS.find((a) => a.field === field)?.agent;
+      const i = this.log.findIndex(
+        (e) => e.type === 'progress' && e.phase_step_agent === agent && e.phase_step === 'done',
+      );
+      return i < 0 ? Infinity : i;
+    };
+    for (const field of fresh.sort((x, y) => doneAt(x) - doneAt(y)))
       if (AGENTS.some((a) => a.field === field))
         this.reply('', { kind: 'agent', field: field as AgentField });
     if (event.replies) this.replies.update((r) => ({ ...r, ...event.replies }));
@@ -452,13 +460,14 @@ export class ResearchStore {
           this.rerunning.set([]);
           this.finished = true;
           if (firstTime) {
-            this.reply(
-              'All agents are done. Here’s the overview. Every number links to its source.',
-              {
+            // Each agent already posted its result as it finished: no overview repeating them.
+            if (this.messages().some((m) => m.kind === 'agent'))
+              this.reply('All agents are done. Every result is above.');
+            else
+              this.reply('Done. Here’s what the agents found. Every number links to its source.', {
                 kind: 'findings',
-              },
-            );
-            this.reply('', { kind: 'recommendations' });
+              });
+            if (this.recommended().length) this.reply('', { kind: 'recommendations' });
           } else if (rerun) {
             this.reply('Updated. The findings above now use your change.');
           }
