@@ -1,3 +1,4 @@
+import { scrubIds } from './reply-text';
 import { plainText } from './fact-value';
 import type { AgentOutput, Fact } from '../shared/schemas/research_output.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
@@ -199,7 +200,13 @@ export const previewOf = (md: string) =>
 /** A schema fact's evidence as a source. */
 export const factSource = (fact: Fact, from: string): SourceView => ({
   id: `${from}|${fact.label}|${fact.evidence.source.ref}`,
-  title: fact.evidence.source.title ?? fact.evidence.source.ref,
+  title:
+    fact.evidence.source.title ??
+    (fact.evidence.source.kind === 'function'
+      ? `Calculated by ${from}`
+      : fact.evidence.source.kind === 'escalation'
+        ? 'Your answer'
+        : fact.evidence.source.ref),
   url: /^https?:\/\//.test(fact.evidence.source.ref) ? fact.evidence.source.ref : null,
   date: fact.evidence.retrieved_at.slice(0, 10),
   snippet: `${fact.label}: ${formatValue(fact)}`,
@@ -294,6 +301,7 @@ export interface Message {
     | 'gaps'
     | 'market-gaps'
     | 'report'
+    | 'agent'
     | 'recommendations';
   site?: SiteDraft;
   steps?: ProgressStep[];
@@ -336,6 +344,11 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
   if (!v || typeof v !== 'object') return null;
   if (field === 'competitors' && Array.isArray(v['by_business_type'])) {
     const groups: Json[] = v['by_business_type'];
+    // What the search found whatever types were asked (radius, places per category), first:
+    // the chat reply's [n] references count these facts.
+    const found: Fact[] = v['facts'] ?? [];
+    if (!groups.length)
+      return { summary: v['summary'] ?? 'No places found around the site.', facts: found };
     const all = groups.flatMap((g) => g['competitors'] ?? []);
     const reviews = (c: Json) => Number(c['review_count']?.['value']) || 0;
     const facts: Fact[] = groups.flatMap((g) =>
@@ -355,8 +368,10 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
     );
     const types = groups.map((g) => `${g['business_type']} (${g['competitors']?.length ?? 0})`);
     return {
-      summary: `${all.length} ${all.length === 1 ? 'place' : 'places'} nearby: ${types.join(', ')}. The busiest, by reviews, are in the full report.`,
-      facts,
+      summary:
+        v['summary'] ??
+        `${all.length} ${all.length === 1 ? 'place' : 'places'} nearby: ${types.join(', ')}. The busiest, by reviews, are in the full report.`,
+      facts: [...found, ...facts],
     };
   }
   if (field === 'segments' && !('facts' in v)) {
@@ -386,4 +401,37 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
     return { summary: v['summary'] ?? '', facts };
   }
   return { summary: v['summary'] ?? '', facts: v['facts'] ?? [] };
+}
+
+/** The audience statements Segments makes, by group, with internal ids taken out. */
+export function audienceOf(value: unknown): { label: string; statements: string[] }[] {
+  const a = (value as Json | undefined)?.['audience'] as Json | undefined;
+  if (!a) return [];
+  const groups = (key: string): Json[] => (Array.isArray(a[key]) ? a[key] : []);
+  const said = (g: Json) => (g['statements'] ?? []).map((st: Json) => scrubIds(String(st['text'])));
+  return [
+    ...groups('age_groups').map((g) => ({ label: `Age: ${g['label']}`, statements: said(g) })),
+    ...(a['gender']
+      ? [{ label: `Gender: ${a['gender']['lean']}`, statements: said(a['gender']) }]
+      : []),
+    ...groups('household_types').map((g) => ({ label: String(g['label']), statements: said(g) })),
+    ...groups('lifestyle_and_spending').map((g) => ({
+      label: String(g['label']),
+      statements: said(g),
+    })),
+  ].filter((g) => g.statements.length);
+}
+
+/**
+ * The facts a chat reply's [n] references count, in the backend's order (reply.py
+ * `facts_of`): the result's own facts, then the evidence behind Gap's scores, at most 60.
+ */
+export function replyFacts(value: unknown): Fact[] {
+  const v = value as Json | undefined;
+  if (!v || typeof v !== 'object') return [];
+  const facts: Json[] = [...(v['facts'] ?? [])];
+  for (const o of v['opportunities'] ?? [])
+    for (const k of ['demand', 'competition', 'fit']) facts.push(...(o[k]?.['evidence'] ?? []));
+  for (const n of v['not_suitable'] ?? []) facts.push(...(n['evidence'] ?? []));
+  return facts.filter((f) => f && typeof f === 'object' && f['label']).slice(0, 60) as Fact[];
 }

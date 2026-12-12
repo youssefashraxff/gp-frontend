@@ -61,6 +61,9 @@
               @case ('findings') {
                 <app-msg-findings />
               }
+              @case ('agent') {
+                <app-msg-agent [field]="m.field!" />
+              }
               @case ('report') {
                 <app-msg-report [field]="m.field!" />
               }

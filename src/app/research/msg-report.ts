@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { AGENT_ICONS } from './msg-findings';
-import { AgentField, AGENTS } from './research.model';
+import { AGENT_ICONS } from './agent-icons';
+import { scrubIds } from './reply-text';
+import { AgentField, AGENTS, audienceOf } from './research.model';
 import { FactValue, shortLabel } from './fact-value';
 import { ResearchStore } from './research.store';
 import type { GapsOutput } from '../shared/schemas/research_output.schema';
@@ -44,11 +45,22 @@ import { SourceButton } from './source-button';
             </div>
           </form>
         } @else {
-          <p class="summary">{{ o.summary }}</p>
+          <p class="summary" dir="auto">{{ summary() }}</p>
         }
 
         @if (gaps(); as g) {
           <app-gap-opportunities [gaps]="g" />
+        } @else if (audience().length) {
+          @for (g of audience(); track $index) {
+            <section class="group">
+              <h4 dir="auto">{{ g.label }}</h4>
+              <ul>
+                @for (st of g.statements; track $index) {
+                  <li dir="auto">{{ st }}</li>
+                }
+              </ul>
+            </section>
+          }
         } @else {
           <dl>
             @for (f of o.facts; track $index) {
@@ -87,6 +99,11 @@ export class MsgReport {
     const v = this.field() === 'gaps' ? this.store.fields()?.['gaps'] : null;
     return v && typeof v === 'object' && 'opportunities' in v ? (v as GapsOutput) : null;
   });
+  protected readonly summary = computed(() => scrubIds(this.out()?.summary ?? ''));
+  /** Segments: what it says about the audience, by group. */
+  protected readonly audience = computed(() =>
+    this.field() === 'segments' ? audienceOf(this.store.fields()?.['segments']) : [],
+  );
   protected readonly rerunning = computed(() => this.store.rerunning().includes(this.field()));
 
   protected startEdit() {

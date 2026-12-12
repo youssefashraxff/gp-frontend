@@ -69,6 +69,10 @@ export class ResearchStore {
   readonly notice = computed(() => this.lastEvent()?.message ?? null);
   readonly answering = signal(false);
   readonly fields = signal<Record<string, unknown> | null>(null);
+  /** Each finished agent's chat reply (Markdown), by output field. */
+  readonly replies = signal<Record<string, string>>({});
+  /** The phase result is in (not only some agents' results). */
+  private finished = false;
   readonly rerunning = signal<AgentField[]>([]);
   readonly chosenType = signal<string | null>(null);
   readonly error = signal<string | null>(null);
@@ -341,6 +345,8 @@ export class ResearchStore {
     this.answers.set({});
     this.activity.set([]);
     this.fields.set(null);
+    this.replies.set({});
+    this.finished = false;
     this.rerunning.set([]);
     this.chosenType.set(null);
     this.error.set(null);
@@ -366,6 +372,20 @@ export class ResearchStore {
     });
   }
 
+  /**
+   * An agent finished: its result joins the fields at once and gets its own message in the
+   * chat (the run doesn't have to end first). Its chat reply follows a few seconds later.
+   */
+  private takeOutputs(event: ProgressEvent) {
+    const outputs = event.outputs ?? {};
+    const fresh = Object.keys(outputs).filter((f) => !(this.fields() ?? {})[f]);
+    if (Object.keys(outputs).length) this.fields.update((f) => ({ ...(f ?? {}), ...outputs }));
+    for (const field of fresh)
+      if (AGENTS.some((a) => a.field === field))
+        this.reply('', { kind: 'agent', field: field as AgentField });
+    if (event.replies) this.replies.update((r) => ({ ...r, ...event.replies }));
+  }
+
   private onEvent(event: ProgressEvent) {
     this.lastEvent.set(event);
     this.phaseStatus.set(event.progress_status);
@@ -387,6 +407,7 @@ export class ResearchStore {
         this.log.length ? agentsFromLog(this.log) : applyProgress(a, event),
       );
     if (!c) return;
+    this.takeOutputs(event);
     // Every question in the log gets its card, once; the backend sends one entry per question.
     const asked = fresh.filter((e) => e.type === 'question' && e.escalation_id);
     if (asked.length) {
@@ -421,7 +442,7 @@ export class ResearchStore {
       });
     }
     if (event.progress_status === 'done') {
-      const firstTime = !this.fields();
+      const firstTime = !this.finished;
       const rerun = this.rerunning().length > 0;
       this.api.research(c.concept_id).subscribe({
         next: (r) => {
@@ -429,10 +450,14 @@ export class ResearchStore {
             Object.fromEntries(Object.entries(r.fields).map(([k, f]) => [k, f.value])),
           );
           this.rerunning.set([]);
+          this.finished = true;
           if (firstTime) {
-            this.reply('Done. Here’s what the agents found. Every number links to its source.', {
-              kind: 'findings',
-            });
+            this.reply(
+              'All agents are done. Here’s the overview. Every number links to its source.',
+              {
+                kind: 'findings',
+              },
+            );
             this.reply('', { kind: 'recommendations' });
           } else if (rerun) {
             this.reply('Updated. The findings above now use your change.');

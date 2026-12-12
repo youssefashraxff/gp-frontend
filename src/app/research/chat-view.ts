@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { Avatar } from '../ui/avatar';
 import { EscalationCard } from './escalation-card';
+import { MsgAgent } from './msg-agent';
 import { MsgFindings } from './msg-findings';
 import { MsgRecs } from './msg-recs';
 import { MsgClaims, MsgGaps, MsgMarketGaps, MsgResult } from './msg-result';
@@ -36,6 +37,7 @@ import { ResearchStore } from './research.store';
     MsgMarketGaps,
     MsgReport,
     MsgRecs,
+    MsgAgent,
   ],
   templateUrl: './chat-view.html',
   styleUrl: './chat-view.scss',
