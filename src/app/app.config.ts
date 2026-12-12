@@ -19,11 +19,12 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withFetch()),
     { provide: ConceptApi, useClass: environment.useMock ? MockConceptApi : HttpConceptApi },
-    // dev/market-run-viewer only: open the recorded market run as a chat on start.
+    // dev/market-run-viewer only: list the recorded market run in the sidebar. With a live
+    // backend the app opens on a new research; with mock data it opens the recording.
     provideAppInitializer(() => {
       const store = inject(ResearchStore);
       void openReplay(
-        (c) => store.addChat(c),
+        (c) => (environment.useMock ? store.addChat(c) : store.listChat(c)),
         (e) => store.error.set(e),
       );
     }),

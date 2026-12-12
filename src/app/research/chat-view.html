@@ -79,6 +79,24 @@
   @if (store.error(); as err) {
     <p class="error" role="alert">{{ err }}</p>
   }
+  @if (store.escalation(); as e) {
+    @if (!store.readOnly()) {
+      <!-- The run is paused on you: say so where the eye already is, above the composer. -->
+      <p class="waiting" role="status">
+        <span class="dot" aria-hidden="true"></span>
+        <span
+          >The research is paused, waiting for your answer{{
+            store.openQuestions().length > 1
+              ? ' (' + store.openQuestions().length + ' questions)'
+              : ''
+          }}.</span
+        >
+        <button type="button" class="btn btn--plain" (click)="goToQuestion(e.escalation_id)">
+          Go to question
+        </button>
+      </p>
+    }
+  }
   <form class="composer" (submit)="submit($event)">
     <button
       type="button"

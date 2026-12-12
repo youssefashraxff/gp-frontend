@@ -43,9 +43,7 @@
 }
 
 .ask,
-.context,
-.choices,
-.hints {
+.choices {
   margin-inline: var(--space-5);
 }
 
@@ -75,44 +73,109 @@ h2 {
   font-size: var(--text-xs);
 }
 
-// What the agents found, side by side: the conflict is the reason for the question.
-.context {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-20) * 3), 1fr));
-  margin-bottom: var(--space-5);
-  padding: 0;
-  list-style: none;
+// What the agent found: folded by default, so the question and its answers come first.
+.found {
+  margin: 0 var(--space-5) var(--space-5);
   border-radius: var(--radius-md);
   box-shadow: var(--frame);
-  overflow: hidden;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    color: var(--text-subtle);
+  }
+}
+
+.context {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
   li {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--space-1);
-    min-width: 0;
+    gap: var(--space-2);
     padding: var(--space-3) var(--space-4);
-    background: var(--bg);
+    border-top: var(--hairline) solid var(--border);
+  }
+}
 
-    & + li {
-      border-left: var(--hairline) solid var(--border);
-    }
+.detail {
+  width: 100%;
+
+  > summary {
+    color: var(--text-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
   }
 
-  app-source-button {
-    margin-top: var(--space-1);
+  &[open] > summary {
+    margin-bottom: var(--space-2);
   }
 }
 
 .label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
 
-.claim {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
+.count {
+  margin-inline-start: auto;
+  font-weight: var(--weight-medium);
+}
+
+.typed {
+  margin: calc(var(--space-2) * -1) var(--space-5) var(--space-5);
+}
+
+.score {
+  margin: 0 var(--space-5) var(--space-5);
+}
+
+// A question waiting its turn: one quiet line.
+.queued {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+
+  .tag {
+    flex: none;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .agent {
+    flex: none;
+    color: var(--text);
+    font-weight: var(--weight-medium);
+  }
+
+  .text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }
 
 .choices {
@@ -120,16 +183,6 @@ h2 {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-5);
-}
-
-.hints {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin-bottom: var(--space-5);
-  margin-inline: 0;
-  padding: var(--space-3) var(--space-5) 0;
-  border-top: var(--hairline) solid var(--border);
 }
 
 .answered {
@@ -153,11 +206,6 @@ h2 {
 
   h2 {
     font-size: var(--text-xl);
-  }
-
-  .context li + li {
-    border-left: 0;
-    border-top: var(--hairline) solid var(--border);
   }
 }
 
