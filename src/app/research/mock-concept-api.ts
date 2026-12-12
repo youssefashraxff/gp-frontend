@@ -68,6 +68,10 @@ export class MockConceptApi extends ConceptApi {
     return throwError(() => new Error('The demo keeps no runs.'));
   }
 
+  concepts(): Observable<Concept[]> {
+    return of([]);
+  }
+
   progress(): Observable<ProgressEvent> {
     return this.events;
   }

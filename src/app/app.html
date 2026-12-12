@@ -45,6 +45,18 @@
           </span>
         </a>
       }
+      @for (r of otherRuns(); track r.concept_id) {
+        <button type="button" class="item item--study" [title]="runTitle(r)" (click)="openRun(r)">
+          <span
+            class="study-dot"
+            [attr.data-mode]="r.status === 'in_progress' ? 'live' : 'done'"
+          ></span>
+          <span class="text item-text">
+            <span class="item-name">{{ runTitle(r) }}</span>
+            <span class="item-meta">{{ runStatus(r) }}</span>
+          </span>
+        </button>
+      }
       @for (c of store.chats(); track c.id) {
         <button
           type="button"
@@ -60,7 +72,7 @@
           </span>
         </button>
       }
-      @if (!store.concept() && !store.chats().length) {
+      @if (!store.concept() && !store.chats().length && !otherRuns().length) {
         <p class="studies-empty text">Your studies appear here.</p>
       }
     </section>

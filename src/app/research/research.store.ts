@@ -82,6 +82,8 @@ export class ResearchStore {
   readonly panelTab = signal<'sources' | 'documents'>('sources');
   /** Saved conversations in the chat list, and the one that is open. */
   readonly chats = signal<Conversation[]>([]);
+  /** The backend's latest studies (GET /concepts), to reopen any run. */
+  readonly runs = signal<Concept[]>([]);
   readonly conversation = signal<Conversation | null>(null);
   readonly result = computed(() => this.conversation()?.result ?? null);
   readonly documents = computed(() => this.conversation()?.documents ?? []);
@@ -219,6 +221,7 @@ export class ResearchStore {
           );
           remember(concept.concept_id);
           this.listen(concept.concept_id);
+          this.loadRuns();
         },
         error: () => {
           this.starting.set(false);
@@ -261,6 +264,21 @@ export class ResearchStore {
         this.error.set('That research could not be found. Start a new one.');
       },
     });
+  }
+
+  /** Lists the backend's studies (the chat's sidebar). */
+  loadRuns() {
+    // An older backend without the route: no list, the open run still works.
+    this.api
+      .concepts()
+      .subscribe({ next: (cs) => this.runs.set(cs), error: () => this.runs.set([]) });
+  }
+
+  /** Opens one of the backend's studies and keeps its id in the link. */
+  openRun(conceptId: string) {
+    if (this.concept()?.concept_id === conceptId) return;
+    remember(conceptId);
+    this.resume(conceptId);
   }
 
   /** Answers one question: the card's own, or (from the composer) the first open one. */

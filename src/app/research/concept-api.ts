@@ -13,6 +13,8 @@ import type { ProgressEvent } from '../shared/schemas/progress_event.schema';
 export abstract class ConceptApi {
   abstract start(input: ConceptInput): Observable<Concept>;
   abstract concept(conceptId: string): Observable<Concept>;
+  /** The latest studies, newest first. */
+  abstract concepts(): Observable<Concept[]>;
   abstract progress(conceptId: string): Observable<ProgressEvent>;
   abstract research(conceptId: string): Observable<PhaseResult>;
   abstract escalation(conceptId: string, escalationId: string): Observable<Escalation>;
@@ -31,6 +33,10 @@ export class HttpConceptApi extends ConceptApi {
 
   concept(conceptId: string) {
     return this.http.get<Concept>(`${this.api}/concept/${conceptId}`);
+  }
+
+  concepts() {
+    return this.http.get<Concept[]>(`${this.api}/concepts`);
   }
 
   progress(conceptId: string) {

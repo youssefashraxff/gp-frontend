@@ -26,6 +26,7 @@ export const appConfig: ApplicationConfig = {
       // A link with ?run=… reopens that run (a refresh keeps you in it).
       const run = environment.useMock ? null : rememberedRun();
       if (run) store.resume(run);
+      if (!environment.useMock) store.loadRuns();
       void openReplay(
         (c) => (environment.useMock && !run ? store.addChat(c) : store.listChat(c)),
         (e) => store.error.set(e),
