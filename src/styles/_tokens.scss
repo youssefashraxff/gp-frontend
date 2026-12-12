@@ -64,6 +64,7 @@
   --panel-w: 340px; // default; the user can drag 280–480
   --topbar-h: 56px;
   --measure: 768px;
+  --measure-wide: 1120px; // cards (pipeline, findings, questions) use the room when sidebars fold
   --hairline: 1px;
 
   // Radius: soft and nested (inner = outer − padding). Pills for chips, send and status.

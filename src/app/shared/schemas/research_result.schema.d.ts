@@ -183,8 +183,13 @@ export interface AudienceStatement {
   based_on: [string, ...string[]];
   confidence: "low" | "medium";
 }
+/**
+ * summary and facts: what the search found around the site whatever business types were asked (the radius, places per category, the expert's answers). No field descriptions on them, so the generated fields default to None.
+ */
 export interface CompetitorsOutput {
   by_business_type: CompetitorsForType[];
+  summary?: string;
+  facts?: Fact[];
 }
 export interface CompetitorsForType {
   business_type: string;
@@ -217,6 +222,36 @@ export interface Swot {
   weaknesses: SourcedValue[];
   opportunities: SourcedValue[];
   threats: SourcedValue[];
+}
+/**
+ * One fact and its evidence.
+ */
+export interface Fact {
+  /**
+   * What the fact is, e.g. 'nearest main road'.
+   */
+  label: string;
+  value: unknown;
+  unit?: string;
+  evidence: Evidence;
+}
+/**
+ * Where one fact came from. A fact is never estimated by an LLM.
+ */
+export interface Evidence {
+  fact_type: "computable" | "retrieved" | "expert";
+  source: {
+    kind: "url" | "api" | "function" | "escalation";
+    /**
+     * The URL, the API + query, the function name, or the escalation_id.
+     */
+    ref: string;
+    /**
+     * Human-readable source name for the Sources tab.
+     */
+    title?: string;
+  };
+  retrieved_at: string;
 }
 export interface SupervisorVerdict {
   decision: "finish" | "rerun" | "ask_expert";

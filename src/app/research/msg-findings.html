@@ -47,13 +47,28 @@
           <button
             type="button"
             class="open"
-            [attr.aria-label]="'Open the full ' + w.label + ' report, ' + w.count + ' ' + w.noun[1]"
-            (click)="store.openReport(w.field)"
+            [attr.aria-label]="
+              (opened().has(w.field) ? 'Hide' : 'Show') +
+              ' the full ' +
+              w.label +
+              ' report, ' +
+              w.count +
+              ' ' +
+              w.noun[1]
+            "
+            [attr.aria-expanded]="opened().has(w.field)"
+            (click)="toggle(w.field)"
           >
             {{ w.count }} {{ w.count === 1 ? w.noun[0] : w.noun[1] }}
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
           </button>
         </footer>
+        @if (opened().has(w.field)) {
+          <!-- The report opens here, under its row: the page doesn't jump to the bottom. -->
+          <app-msg-report class="inline" [field]="w.field" />
+        }
       </div>
     </article>
   }

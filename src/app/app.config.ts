@@ -10,7 +10,7 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { ConceptApi, HttpConceptApi } from './research/concept-api';
 import { MockConceptApi } from './research/mock-concept-api';
-import { ResearchStore } from './research/research.store';
+import { rememberedRun, ResearchStore } from './research/research.store';
 import { openReplay } from './research/run-replay';
 
 export const appConfig: ApplicationConfig = {
@@ -23,8 +23,12 @@ export const appConfig: ApplicationConfig = {
     // backend the app opens on a new research; with mock data it opens the recording.
     provideAppInitializer(() => {
       const store = inject(ResearchStore);
+      // A link with ?run=… reopens that run (a refresh keeps you in it).
+      const run = environment.useMock ? null : rememberedRun();
+      if (run) store.resume(run);
+      if (!environment.useMock) store.loadRuns();
       void openReplay(
-        (c) => (environment.useMock ? store.addChat(c) : store.listChat(c)),
+        (c) => (environment.useMock && !run ? store.addChat(c) : store.listChat(c)),
         (e) => store.error.set(e),
       );
     }),

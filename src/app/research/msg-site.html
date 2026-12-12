@@ -8,12 +8,10 @@
     </span>
     <span class="locked-text">
       <strong>{{ name() || 'Pinned site' }}</strong>
-      <span>
-        {{ pin()?.lat }}, {{ pin()?.lng }}
-        @if (types().length) {
-          · {{ types().join(', ') }}
-        }
-      </span>
+      @if (goal()) {
+        <span dir="auto">{{ goal() }}</span>
+      }
+      <span> {{ pin()?.lat }}, {{ pin()?.lng }} </span>
     </span>
   </div>
 } @else {
@@ -36,79 +34,46 @@
     </div>
 
     <div class="fields">
-      <div class="field field--wide">
-        <label [for]="message().id + '-name'">Site name</label>
-        <input
-          [id]="message().id + '-name'"
-          autocomplete="off"
-          placeholder="Optional, e.g. New Cairo, 5th Settlement"
-          [value]="name()"
-          (input)="name.set(value($event))"
-        />
-      </div>
-      <div class="field">
-        <label [for]="message().id + '-lat'">Latitude</label>
-        <input
-          class="mono"
-          [id]="message().id + '-lat'"
-          inputmode="decimal"
-          autocomplete="off"
-          spellcheck="false"
-          [value]="lat()"
-          (input)="lat.set(value($event))"
-          [attr.aria-invalid]="tried() && !pin()"
-          [attr.aria-describedby]="message().id + '-err'"
-        />
-      </div>
-      <div class="field">
-        <label [for]="message().id + '-lng'">Longitude</label>
-        <input
-          class="mono"
-          [id]="message().id + '-lng'"
-          inputmode="decimal"
-          autocomplete="off"
-          spellcheck="false"
-          [value]="lng()"
-          (input)="lng.set(value($event))"
-          [attr.aria-invalid]="tried() && !pin()"
-          [attr.aria-describedby]="message().id + '-err'"
-        />
-      </div>
+      @if (!hasMap) {
+        <div class="field">
+          <label [for]="message().id + '-lat'">Latitude</label>
+          <input
+            class="mono"
+            [id]="message().id + '-lat'"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="lat()"
+            (input)="coords($event, 'lat')"
+            [attr.aria-invalid]="tried() && !pin()"
+            [attr.aria-describedby]="message().id + '-err'"
+          />
+        </div>
+        <div class="field">
+          <label [for]="message().id + '-lng'">Longitude</label>
+          <input
+            class="mono"
+            [id]="message().id + '-lng'"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="lng()"
+            (input)="coords($event, 'lng')"
+            [attr.aria-invalid]="tried() && !pin()"
+            [attr.aria-describedby]="message().id + '-err'"
+          />
+        </div>
+      }
       <p [id]="message().id + '-err'" class="error" role="alert">
         @if (tried() && !pin()) {
-          Add a latitude (−90 to 90) and a longitude (−180 to 180), or drop the pin.
+          Drop the pin on the site, or paste its Google Maps link in the chat.
         }
       </p>
     </div>
 
-    <div class="types">
-      <label [for]="message().id + '-type'">Business types <span>optional</span></label>
-      <div class="type-row">
-        @for (t of types(); track t) {
-          <span class="chip">
-            {{ t }}
-            <button type="button" [attr.aria-label]="'Remove ' + t" (click)="removeType(t)">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 7l10 10M17 7L7 17" />
-              </svg>
-            </button>
-          </span>
-        }
-        <input
-          [id]="message().id + '-type'"
-          placeholder="Type one, press Enter"
-          autocomplete="off"
-          [value]="typeDraft()"
-          (input)="typeDraft.set(value($event))"
-          (keydown.enter)="addType($event)"
-        />
-      </div>
-    </div>
-
     <div class="actions">
-      <p class="note">The research also suggests business types of its own.</p>
       <button type="submit" class="btn btn--primary btn--lg" [disabled]="store.starting()">
-        {{ store.starting() ? 'Starting…' : 'Start research' }}
+        {{ store.starting() ? 'Starting…' : 'Use this location' }}
       </button>
     </div>
   </form>

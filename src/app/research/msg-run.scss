@@ -89,11 +89,10 @@ ul {
 }
 
 .step {
-  overflow: hidden;
   color: var(--text-muted);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
 }
 
 [data-state='done'] .mark {

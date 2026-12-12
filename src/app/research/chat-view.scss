@@ -50,7 +50,7 @@
 }
 
 .thread {
-  max-width: var(--measure);
+  max-width: var(--measure-wide);
   margin: 0 auto;
   padding: 0;
   list-style: none;
@@ -60,6 +60,9 @@
 }
 
 .msg {
+  width: 100%;
+  max-width: var(--measure);
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -86,6 +89,11 @@
   color: var(--text);
   font-size: var(--text-md);
   overflow-wrap: anywhere;
+}
+
+// Cards grow into the room the folded sidebars leave; text stays at reading width.
+.msg--wide {
+  max-width: var(--measure-wide);
 }
 
 // Cards of one assistant turn sit close together, like one answer.

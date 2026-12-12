@@ -5,6 +5,8 @@ import { ResearchStore } from './research.store';
 /** The source behind one claim. Opens it in the Sources tab (every claim links to its source). */
 @Component({
   selector: 'app-source-button',
+  // A footnote marker, not a pill: a small number in the line, the source's name in the
+  // tooltip and for screen readers. Reading the text comes first (Youssef, 12 Dec).
   template: `
     <button
       type="button"
@@ -12,79 +14,48 @@ import { ResearchStore } from './research.store';
       [attr.aria-label]="
         'Source ' + (no() ?? '') + ': ' + view().title + (view().date ? ', ' + view().date : '')
       "
-      [title]="view().title"
+      [title]="view().title + (domain() ? ' · ' + domain() : '')"
       (click)="store.selectedSource.set(view())"
     >
       @if (no(); as n) {
-        <span class="no" aria-hidden="true">{{ n }}</span>
+        {{ n }}
       } @else {
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
           <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
         </svg>
       }
-      <span class="title" dir="auto">{{
-        compact() ? domain() || view().title : view().title
-      }}</span>
     </button>
   `,
   styles: `
     :host {
       display: inline-flex;
-      max-width: 100%;
-      min-width: 0;
+      vertical-align: super;
+      line-height: 1;
     }
-    /* A numbered reference, like a footnote in a technical report. */
     button {
       display: inline-flex;
       align-items: center;
-      gap: var(--space-2);
-      max-width: min(30ch, 100%);
-      min-height: var(--control-sm);
-      padding: 0 var(--space-3) 0 var(--space-1);
+      justify-content: center;
+      min-width: var(--icon-sm);
+      height: var(--icon-sm);
+      padding: 0 var(--space-1);
       border: 0;
       border-radius: var(--radius-full);
-      background: var(--surface-1);
-      box-shadow: inset 0 0 0 var(--hairline) var(--border-control);
+      background: var(--surface-2);
       color: var(--text-muted);
+      font-family: var(--font-mono);
       font-size: var(--text-xs);
-      font-weight: var(--weight-medium);
-      transition:
-        box-shadow var(--dur-instant) var(--ease-out),
-        background-color var(--dur-instant) var(--ease-out);
+      font-variant-numeric: tabular-nums;
+      transition: background-color var(--dur-instant) var(--ease-out);
     }
     button[aria-pressed='true'] {
-      box-shadow: inset 0 0 0 var(--hairline) var(--accent);
-      background: var(--accent-bg);
-      color: var(--accent-text);
-    }
-    .no {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: var(--icon-md);
-      height: var(--icon-md);
-      padding: 0 var(--space-1);
-      border-radius: var(--radius-full);
-      background: var(--surface-2);
-      color: var(--text);
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-    button[aria-pressed='true'] .no {
       background: var(--accent);
       color: var(--on-accent);
     }
-    .title {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
     svg {
-      width: var(--icon-sm);
-      height: var(--icon-sm);
-      margin-left: var(--space-1);
-      flex: none;
+      width: var(--text-xs);
+      height: var(--text-xs);
       fill: none;
       stroke: currentColor;
       stroke-width: 2;
@@ -92,7 +63,7 @@ import { ResearchStore } from './research.store';
     }
     @media (hover: hover) and (pointer: fine) {
       button:hover {
-        box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+        color: var(--text);
       }
     }
   `,

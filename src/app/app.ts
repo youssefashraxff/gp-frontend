@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@a
 import { environment } from '../environments/environment';
 import { ChatView } from './research/chat-view';
 import { Island } from './research/island';
+import type { Concept } from './shared/schemas/concept.schema';
 import { Conversation } from './research/research.model';
 import { ResearchStore } from './research/research.store';
 import { SidePanel } from './research/side-panel';
@@ -57,7 +58,7 @@ export class App {
     const open = this.store.conversation();
     if (open) return open.title;
     const c = this.store.concept();
-    return c ? c.input.site.name || 'Pinned site' : 'New research';
+    return c ? c.title || c.input.site.name || 'Pinned site' : 'New research';
   });
   protected readonly subtitle = computed(() => {
     const open = this.store.conversation();
@@ -78,6 +79,36 @@ export class App {
     effect(() => {
       if (this.store.selectedSource()) this.layout.rightOpen.set(true);
     });
+  }
+
+  /** The backend's studies, except the one that is open (it is listed above them). */
+  protected readonly otherRuns = computed(() =>
+    this.store.runs().filter((r) => r.concept_id !== this.store.concept()?.concept_id),
+  );
+
+  protected runTitle(r: Concept) {
+    const s = r.input.site;
+    return r.title || r.input.preferences || s.name || 'Pinned site';
+  }
+
+  protected runStatus(r: Concept) {
+    const day = new Date(r.created_at).toLocaleDateString(undefined, {
+      day: 'numeric',
+      month: 'short',
+    });
+    const state = {
+      created: 'Starting',
+      in_progress: 'Researching',
+      awaiting_approval: 'Research done',
+      completed: 'Research done',
+      failed: 'Stopped',
+    }[r.status];
+    return `${state} · ${day}`;
+  }
+
+  protected openRun(r: Concept) {
+    this.store.openRun(r.concept_id);
+    this.layout.menuOpen.set(false);
   }
 
   protected chatStatus(c: Conversation) {

@@ -1,3 +1,4 @@
+import { scrubIds } from './reply-text';
 import { plainText } from './fact-value';
 import type { AgentOutput, Fact } from '../shared/schemas/research_output.schema';
 import type { Escalation } from '../shared/schemas/escalation.schema';
@@ -67,7 +68,8 @@ export function agentsFromLog(log: LogEntry[]): AgentStates {
   const open = new Map<string, AgentName>();
   for (const e of log) {
     if (e.type === 'progress' && known(e.phase_step_agent)) {
-      next[e.phase_step_agent] = { state: e.phase_step === 'done' ? 'done' : 'running' };
+      const step = e.phase_step === 'started' || e.phase_step === 'done' ? undefined : e.phase_step;
+      next[e.phase_step_agent] = { state: e.phase_step === 'done' ? 'done' : 'running', step };
     } else if (e.type === 'question' && known(e.agent)) {
       open.set(e.escalation_id ?? '', e.agent);
       next[e.agent] = { state: 'needs_you' };
@@ -81,6 +83,32 @@ export function agentsFromLog(log: LogEntry[]): AgentStates {
     }
   }
   return next;
+}
+
+/** One line of the live activity feed: what an agent did, and when. */
+export interface ActivityLine {
+  agent: string;
+  text: string;
+  t: string;
+}
+
+/**
+ * The live activity feed from the run log: agents starting and finishing, and the steps they
+ * report in between ("Searching the web: …"), oldest first.
+ */
+export function activityFromLog(log: LogEntry[]): ActivityLine[] {
+  const label = (a: string | undefined) => AGENTS.find((x) => x.agent === a)?.label ?? a ?? '';
+  return log.flatMap((e): ActivityLine[] => {
+    if (e.type !== 'progress' || !e.phase_step) return [];
+    const agent = label(e.phase_step_agent);
+    const text =
+      e.phase_step === 'started'
+        ? 'Started'
+        : e.phase_step === 'done'
+          ? 'Finished'
+          : humanize(e.phase_step);
+    return [{ agent, text, t: e.t }];
+  });
 }
 
 /** A log entry's identity, to drop the copies a reconnect sends again. */
@@ -172,7 +200,13 @@ export const previewOf = (md: string) =>
 /** A schema fact's evidence as a source. */
 export const factSource = (fact: Fact, from: string): SourceView => ({
   id: `${from}|${fact.label}|${fact.evidence.source.ref}`,
-  title: fact.evidence.source.title ?? fact.evidence.source.ref,
+  title:
+    fact.evidence.source.title ??
+    (fact.evidence.source.kind === 'function'
+      ? `Calculated by ${from}`
+      : fact.evidence.source.kind === 'escalation'
+        ? 'Your answer'
+        : fact.evidence.source.ref),
   url: /^https?:\/\//.test(fact.evidence.source.ref) ? fact.evidence.source.ref : null,
   date: fact.evidence.retrieved_at.slice(0, 10),
   snippet: `${fact.label}: ${formatValue(fact)}`,
@@ -228,7 +262,9 @@ export interface DocView {
 
 /** "fetching_roads" → "Fetching roads" */
 export const humanize = (step: string) =>
-  (step.charAt(0).toUpperCase() + step.slice(1)).replaceAll('_', ' ').replace(':', ': ');
+  /\s/.test(step)
+    ? step // already a sentence ("Searching the web: …")
+    : (step.charAt(0).toUpperCase() + step.slice(1)).replaceAll('_', ' ').replace(':', ': ');
 
 /** A fact's value as one short line of text (lists cut to the first few). Never raw JSON. */
 export const formatValue = (fact: Fact) =>
@@ -241,6 +277,8 @@ export interface SiteDraft {
   name: string;
   lat: number | null;
   lng: number | null;
+  /** What the person wants from this site, in their words (sent as `preferences`). */
+  goal?: string;
 }
 
 /**
@@ -263,12 +301,19 @@ export interface Message {
     | 'gaps'
     | 'market-gaps'
     | 'report'
+    | 'agent'
+    | 'chat'
+    | 'questions'
     | 'recommendations';
   site?: SiteDraft;
   steps?: ProgressStep[];
   locked?: boolean;
   escalationId?: string;
+  /** The questions of one pause, asked together in one card. */
+  escalationIds?: string[];
   field?: AgentField;
+  /** A chat answer still being written. */
+  pending?: boolean;
 }
 
 /** A finished or recorded conversation the store can open from the chat list. */
@@ -305,6 +350,11 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
   if (!v || typeof v !== 'object') return null;
   if (field === 'competitors' && Array.isArray(v['by_business_type'])) {
     const groups: Json[] = v['by_business_type'];
+    // What the search found whatever types were asked (radius, places per category), first:
+    // the chat reply's [n] references count these facts.
+    const found: Fact[] = v['facts'] ?? [];
+    if (!groups.length)
+      return { summary: v['summary'] ?? 'No places found around the site.', facts: found };
     const all = groups.flatMap((g) => g['competitors'] ?? []);
     const reviews = (c: Json) => Number(c['review_count']?.['value']) || 0;
     const facts: Fact[] = groups.flatMap((g) =>
@@ -324,8 +374,10 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
     );
     const types = groups.map((g) => `${g['business_type']} (${g['competitors']?.length ?? 0})`);
     return {
-      summary: `${all.length} ${all.length === 1 ? 'place' : 'places'} nearby: ${types.join(', ')}. The busiest, by reviews, are in the full report.`,
-      facts,
+      summary:
+        v['summary'] ??
+        `${all.length} ${all.length === 1 ? 'place' : 'places'} nearby: ${types.join(', ')}. The busiest, by reviews, are in the full report.`,
+      facts: [...found, ...facts],
     };
   }
   if (field === 'segments' && !('facts' in v)) {
@@ -355,4 +407,37 @@ export function outputOf(field: AgentField, value: unknown): AgentOutput | null 
     return { summary: v['summary'] ?? '', facts };
   }
   return { summary: v['summary'] ?? '', facts: v['facts'] ?? [] };
+}
+
+/** The audience statements Segments makes, by group, with internal ids taken out. */
+export function audienceOf(value: unknown): { label: string; statements: string[] }[] {
+  const a = (value as Json | undefined)?.['audience'] as Json | undefined;
+  if (!a) return [];
+  const groups = (key: string): Json[] => (Array.isArray(a[key]) ? a[key] : []);
+  const said = (g: Json) => (g['statements'] ?? []).map((st: Json) => scrubIds(String(st['text'])));
+  return [
+    ...groups('age_groups').map((g) => ({ label: `Age: ${g['label']}`, statements: said(g) })),
+    ...(a['gender']
+      ? [{ label: `Gender: ${a['gender']['lean']}`, statements: said(a['gender']) }]
+      : []),
+    ...groups('household_types').map((g) => ({ label: String(g['label']), statements: said(g) })),
+    ...groups('lifestyle_and_spending').map((g) => ({
+      label: String(g['label']),
+      statements: said(g),
+    })),
+  ].filter((g) => g.statements.length);
+}
+
+/**
+ * The facts a chat reply's [n] references count, in the backend's order (reply.py
+ * `facts_of`): the result's own facts, then the evidence behind Gap's scores, at most 80.
+ */
+export function replyFacts(value: unknown): Fact[] {
+  const v = value as Json | undefined;
+  if (!v || typeof v !== 'object') return [];
+  const facts: Json[] = [...(v['facts'] ?? [])];
+  for (const o of v['opportunities'] ?? [])
+    for (const k of ['demand', 'competition', 'fit']) facts.push(...(o[k]?.['evidence'] ?? []));
+  for (const n of v['not_suitable'] ?? []) facts.push(...(n['evidence'] ?? []));
+  return facts.filter((f) => f && typeof f === 'object' && f['label']).slice(0, 80) as Fact[];
 }

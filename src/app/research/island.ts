@@ -96,6 +96,7 @@ export class Island {
     const ev = this.store.lastEvent();
     if (!ev?.progress_agent) return 'Starting the research';
     const agent = AGENTS.find((a) => a.agent === ev.progress_agent)?.label ?? ev.progress_agent;
-    return `${agent} · ${humanize(ev.progress_step).toLowerCase()}`;
+    const step = humanize(ev.progress_step);
+    return `${agent} · ${/\s/.test(ev.progress_step) ? step : step.toLowerCase()}`;
   });
 }

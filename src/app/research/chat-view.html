@@ -15,13 +15,15 @@
         <li
           class="msg"
           [class.msg--user]="m.role === 'user'"
-          [class.msg--wide]="m.kind && m.kind !== 'text'"
+          [class.msg--wide]="m.kind && m.kind !== 'text' && m.kind !== 'chat'"
           [class.msg--follow]="m.kind && m.kind !== 'text' && !lead"
         >
           @if (m.role === 'user') {
             <p class="bubble" dir="auto">{{ m.text }}</p>
           } @else {
-            @if (m.text) {
+            @if (m.kind === 'chat') {
+              <app-msg-chat [text]="m.text" [pending]="!!m.pending" />
+            } @else if (m.text) {
               <div class="say">
                 <app-avatar [state]="m.kind === 'question' ? 'listening' : 'idle'" [size]="28" />
                 <p dir="auto">{{ m.text }}</p>
@@ -55,11 +57,17 @@
               @case ('market-gaps') {
                 <app-msg-market-gaps />
               }
+              @case ('questions') {
+                <app-questions-card [ids]="m.escalationIds!" />
+              }
               @case ('question') {
                 <app-escalation-card [escalationId]="m.escalationId!" />
               }
               @case ('findings') {
                 <app-msg-findings />
+              }
+              @case ('agent') {
+                <app-msg-agent [field]="m.field!" />
               }
               @case ('report') {
                 <app-msg-report [field]="m.field!" />
@@ -72,6 +80,8 @@
         </li>
       }
     </ol>
+    <!-- What the agents are doing now: always under the newest message. -->
+    <app-activity-feed />
   }
 </div>
 
