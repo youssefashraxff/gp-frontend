@@ -1,0 +1,209 @@
+:host {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.island {
+  position: relative;
+  white-space: nowrap;
+}
+
+// A status readout: light, framed, the same height as a control.
+.pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-md);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  box-shadow: var(--frame);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  transition: background-color var(--dur-instant) var(--ease-out);
+
+  &[aria-expanded='true'] {
+    background: var(--surface-1);
+    box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover {
+    background: var(--surface-3);
+  }
+}
+
+.dot {
+  width: var(--space-2);
+  height: var(--space-2);
+  flex: none;
+  border-radius: var(--radius-full);
+  background: var(--text-subtle);
+}
+
+.line {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// One segment per agent.
+.meter {
+  display: flex;
+  gap: 2px;
+}
+
+.seg {
+  width: var(--space-3);
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--surface-3);
+
+  &[data-state='done'] {
+    background: var(--text);
+  }
+
+  // Monochrome: done = ink, in progress = mid grey that breathes, waiting = light grey.
+  &[data-state='running'],
+  &[data-state='needs_you'] {
+    background: var(--text-subtle);
+  }
+
+  &[data-state='running'] {
+    animation: breathe var(--dur-pulse) ease-in-out infinite;
+  }
+}
+
+.count {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+[data-mode='live'] .dot {
+  background: var(--accent);
+  animation: breathe var(--dur-pulse) ease-in-out infinite;
+}
+
+[data-mode='needs-you'] {
+  .pill {
+    box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
+  }
+
+  .dot {
+    background: var(--accent);
+  }
+
+  .line {
+    color: var(--accent-text);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+// The agent list: a popover that grows from the status bar.
+.agents {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  min-width: calc(var(--space-20) * 3);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  list-style: none;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--frame), var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  transform-origin: top center;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-sm);
+    font-size: var(--text-sm);
+
+    & + li {
+      border-top: var(--hairline) solid var(--border);
+    }
+  }
+}
+
+.mark {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--border-strong);
+}
+
+.name {
+  flex: 1;
+}
+
+.state {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+li[data-state='done'] .mark {
+  border-color: var(--text);
+  background: var(--text);
+}
+
+li[data-state='running'] .mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  animation: breathe var(--dur-pulse) ease-in-out infinite;
+}
+
+li[data-state='needs_you'] {
+  .mark {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .state {
+    color: var(--accent-text);
+  }
+}
+
+// Very narrow: the words matter more than the meter; the count stays.
+@media (max-width: 400px) {
+  .meter {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  :host {
+    flex: 1;
+    justify-content: stretch;
+  }
+
+  .island,
+  .pill {
+    width: 100%;
+  }
+}

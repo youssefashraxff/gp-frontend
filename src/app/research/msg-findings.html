@@ -1,0 +1,75 @@
+<!-- One row per agent: who found it and the key number | what it means and the sources behind it -->
+<div class="sheet">
+  @for (w of widgets(); track w.field) {
+    <article
+      class="row"
+      [attr.data-field]="w.field"
+      [attr.aria-busy]="w.rerunning"
+      [attr.aria-labelledby]="'w-' + w.field"
+    >
+      <div class="lead">
+        <header>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path [attr.d]="icons[w.field]" />
+          </svg>
+          <h3 [id]="'w-' + w.field">{{ w.label }}</h3>
+          @if (w.rerunning) {
+            <span class="updating" role="status">Updating…</span>
+          }
+        </header>
+
+        @if (w.best !== null) {
+          <p class="hero">
+            <span class="num mono">{{ w.best }} <small>/15</small></span>
+            <span class="num-label">Best opportunity's score</span>
+          </p>
+        } @else if (w.hero; as h) {
+          <p class="hero">
+            <span class="num mono"
+              >{{ h.value }}
+              @if (h.unit) {
+                <small>{{ h.unit }}</small>
+              }
+            </span>
+            <span class="num-label">{{ h.label }}</span>
+          </p>
+        }
+      </div>
+
+      <div class="body">
+        <p class="summary">{{ w.summary }}</p>
+        <footer>
+          <span class="sources">
+            @for (f of w.sources; track $index) {
+              <app-source-button [fact]="f" [from]="w.label" />
+            }
+          </span>
+          <button
+            type="button"
+            class="open"
+            [attr.aria-label]="
+              (opened().has(w.field) ? 'Hide' : 'Show') +
+              ' the full ' +
+              w.label +
+              ' report, ' +
+              w.count +
+              ' ' +
+              w.noun[1]
+            "
+            [attr.aria-expanded]="opened().has(w.field)"
+            (click)="toggle(w.field)"
+          >
+            {{ w.count }} {{ w.count === 1 ? w.noun[0] : w.noun[1] }}
+            <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        </footer>
+        @if (opened().has(w.field)) {
+          <!-- The report opens here, under its row: the page doesn't jump to the bottom. -->
+          <app-msg-report class="inline" [field]="w.field" />
+        }
+      </div>
+    </article>
+  }
+</div>

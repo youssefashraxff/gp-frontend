@@ -1,0 +1,142 @@
+@if (questions().length) {
+  <section
+    class="questions"
+    [id]="'esc-' + questions()[0].escalation_id"
+    [attr.aria-labelledby]="'qs-' + uid"
+    [attr.aria-busy]="store.answering()"
+  >
+    <p class="who" [id]="'qs-' + uid">
+      <span class="dot" aria-hidden="true"></span>
+      {{
+        questions().length === 1
+          ? 'One question before the research goes on'
+          : questions().length + ' questions before the research goes on'
+      }}
+      @if (store.readOnly(); as why) {
+        <span class="off">{{ why }}</span>
+      }
+    </p>
+
+    @if (questions().length > 1) {
+      <div class="tabs" role="tablist" aria-label="Questions">
+        @for (q of questions(); track q.escalation_id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            [id]="'t-' + uid + '-' + i"
+            [attr.aria-selected]="current() === q"
+            [attr.aria-controls]="'p-' + uid"
+            [class.tab--done]="!!answerOf(q.escalation_id)"
+            (click)="tab.set(i)"
+          >
+            @if (answerOf(q.escalation_id)) {
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            }
+            Q{{ i + 1 }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (current(); as q) {
+      <div class="panel" role="tabpanel" [id]="'p-' + uid">
+        <p class="agent">{{ agentLabel(q) }}</p>
+        <h2 dir="auto">{{ text(q).head }}</h2>
+        @for (b of text(q).body; track $index) {
+          @if (b.kind === 'ul') {
+            <ul class="detail">
+              @for (item of b.items; track $index) {
+                <li dir="auto">{{ textOf(item.parts) }}</li>
+              }
+            </ul>
+          } @else {
+            <p class="detail" dir="auto">{{ textOf(b.parts) }}</p>
+          }
+        }
+        @if (q.reason) {
+          <p class="reason" dir="auto">{{ q.reason }}</p>
+        }
+
+        <ul class="options" role="list">
+          @for (c of q.choices; track c; let i = $index) {
+            <li>
+              <button
+                type="button"
+                class="option"
+                [attr.aria-pressed]="!typing()[q.escalation_id] && picked()[q.escalation_id] === c"
+                [disabled]="off()"
+                (click)="pick(q, c)"
+                dir="auto"
+              >
+                <span class="n mono" aria-hidden="true">{{ i + 1 }}</span>
+                {{ c }}
+              </button>
+            </li>
+          }
+          @if (q.allow_free_text) {
+            <li>
+              @if (typing()[q.escalation_id]) {
+                <label class="sr-only" [for]="'o-' + uid + '-' + q.escalation_id"
+                  >Your own answer</label
+                >
+                <textarea
+                  class="own"
+                  rows="2"
+                  dir="auto"
+                  placeholder="Type your own answer"
+                  [id]="'o-' + uid + '-' + q.escalation_id"
+                  [value]="other()[q.escalation_id] ?? ''"
+                  [disabled]="off()"
+                  (input)="setOther(q, $event)"
+                ></textarea>
+              } @else {
+                <button
+                  type="button"
+                  class="option option--other"
+                  [disabled]="off()"
+                  (click)="typeOwn(q)"
+                >
+                  <span class="n mono" aria-hidden="true">+</span>
+                  Other: type your own answer
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
+    <footer>
+      <span class="progress">{{ answeredCount() }} of {{ questions().length }} answered</span>
+      @if (tab() > 0 && questions().length > 1) {
+        <button type="button" class="btn btn--outline" (click)="tab.set(tab() - 1)">Back</button>
+      }
+      @if (tab() < questions().length - 1) {
+        <button type="button" class="btn btn--outline" (click)="tab.set(tab() + 1)">Next</button>
+      }
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="!ready() || off()"
+        (click)="submit()"
+      >
+        {{ store.answering() ? 'Sending…' : 'Submit answers' }}
+      </button>
+    </footer>
+  </section>
+} @else if (sent().length) {
+  <ul class="answered" aria-label="Your answers">
+    @for (s of sent(); track s.id) {
+      <li>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <span class="q" dir="auto">{{ s.q ? text(s.q).head : '' }}</span>
+        <span class="a" dir="auto">{{ s.answer }}</span>
+      </li>
+    }
+  </ul>
+}

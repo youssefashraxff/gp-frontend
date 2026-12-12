@@ -1,5 +1,212 @@
-<main class="shell">
-  <h1>Concept Development</h1>
-  <p>Start a concept from a site location. (Sprint 0: start form + live progress view.)</p>
-  <router-outlet />
-</main>
+<a class="skip" href="#composer">Skip to the message box</a>
+
+<div
+  class="shell"
+  [class.menu-open]="layout.menuOpen()"
+  [class.rail]="!layout.leftOpen()"
+  [class.no-panel]="!layout.rightOpen()"
+  [style.--left-w.px]="layout.leftW()"
+  [style.--right-w.px]="layout.rightW()"
+>
+  <!-- Sidebar -->
+  <nav class="side" aria-label="Main" id="sidebar">
+    <div class="side-head">
+      <app-avatar state="idle" [size]="28" />
+      <span class="brand text">Concept</span>
+      <button
+        type="button"
+        class="icon-btn collapse"
+        [attr.aria-label]="layout.leftOpen() ? 'Collapse sidebar' : 'Expand sidebar'"
+        [attr.aria-expanded]="layout.leftOpen()"
+        (click)="layout.leftOpen.set(!layout.leftOpen())"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.sidebar" />
+        </svg>
+      </button>
+    </div>
+
+    <button type="button" class="new" (click)="store.newResearch()" aria-label="New research">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons.plus" /></svg>
+      <span class="text">New research</span>
+    </button>
+
+    <section class="section" aria-labelledby="sec-studies">
+      <h2 id="sec-studies" class="section-title text">Studies</h2>
+      @if (store.concept()) {
+        <a href="#composer" class="item item--study" aria-current="page" [title]="title()">
+          <span
+            class="study-dot"
+            [attr.data-mode]="store.escalation() ? 'needs' : store.running() ? 'live' : 'done'"
+          ></span>
+          <span class="text item-text">
+            <span class="item-name">{{ title() }}</span>
+            <span class="item-meta">{{ studyStatus() }}</span>
+          </span>
+        </a>
+      }
+      @for (r of otherRuns(); track r.concept_id) {
+        <button type="button" class="item item--study" [title]="runTitle(r)" (click)="openRun(r)">
+          <span
+            class="study-dot"
+            [attr.data-mode]="r.status === 'in_progress' ? 'live' : 'done'"
+          ></span>
+          <span class="text item-text">
+            <span class="item-name">{{ runTitle(r) }}</span>
+            <span class="item-meta">{{ runStatus(r) }}</span>
+          </span>
+        </button>
+      }
+      @for (c of store.chats(); track c.id) {
+        <button
+          type="button"
+          class="item item--study"
+          [attr.aria-current]="store.conversation()?.id === c.id ? 'page' : null"
+          [title]="c.title"
+          (click)="store.open(c)"
+        >
+          <span class="study-dot" [attr.data-mode]="c.escalations.length ? 'needs' : 'done'"></span>
+          <span class="text item-text">
+            <span class="item-name">{{ c.title }}</span>
+            <span class="item-meta">{{ chatStatus(c) }}</span>
+          </span>
+        </button>
+      }
+      @if (!store.concept() && !store.chats().length && !otherRuns().length) {
+        <p class="studies-empty text">Your studies appear here.</p>
+      }
+    </section>
+
+    <section class="section" aria-labelledby="sec-phases">
+      <h2 id="sec-phases" class="section-title text">Phases</h2>
+      <ul class="list">
+        @for (p of phases; track p.name; let i = $index) {
+          <li
+            class="item"
+            [class.item--on]="p.ready"
+            [attr.aria-current]="p.ready ? 'step' : null"
+            [attr.aria-disabled]="!p.ready"
+            [title]="p.name"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path [attr.d]="p.icon" />
+            </svg>
+            <span class="text item-name"
+              ><span class="step-no mono">{{ i + 1 }}</span
+              >{{ p.name }}</span
+            >
+            @if (!p.ready) {
+              <span class="tag text">Soon</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="section" aria-labelledby="sec-library">
+      <h2 id="sec-library" class="section-title text">Library</h2>
+      <button type="button" class="item" title="Sources" (click)="openLibrary('sources')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.sources" />
+        </svg>
+        <span class="text item-name">Sources</span>
+        <span class="count text">{{ store.sources().length }}</span>
+      </button>
+      <button type="button" class="item" title="Documents" (click)="openLibrary('documents')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.documents" />
+        </svg>
+        <span class="text item-name">Documents</span>
+      </button>
+    </section>
+
+    <div class="profile" [title]="user.name">
+      <span class="initials" aria-hidden="true">{{ initials }}</span>
+      <span class="text profile-text">
+        <span class="item-name">{{ user.name }}</span>
+        <span class="item-meta">{{ demo ? user.role + ' · demo data' : user.role }}</span>
+      </span>
+    </div>
+
+    @if (layout.leftOpen()) {
+      <app-resizer
+        edge="right"
+        label="Resize sidebar"
+        [value]="layout.leftW()"
+        [min]="LEFT.min"
+        [max]="LEFT.max"
+        (resized)="layout.setLeft($event)"
+        (restore)="layout.setLeft(LEFT.def)"
+      />
+    }
+  </nav>
+
+  <!-- Phones: tapping outside the open drawer closes it -->
+  @if (layout.menuOpen()) {
+    <button
+      type="button"
+      class="scrim"
+      aria-label="Close menu"
+      (click)="layout.menuOpen.set(false)"
+    ></button>
+  }
+
+  <!-- Centre: top bar + chat -->
+  <div class="center" [attr.inert]="layout.menuOpen() ? '' : null">
+    <header class="topbar">
+      <button
+        type="button"
+        class="icon-btn menu"
+        aria-label="Open menu"
+        aria-controls="sidebar"
+        [attr.aria-expanded]="layout.menuOpen()"
+        (click)="openMenu()"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 7h16 M4 12h16 M4 17h16" />
+        </svg>
+      </button>
+      <div class="crumb">
+        <h1 class="crumb-title">{{ title() }}</h1>
+        <p class="crumb-meta" [class.mono]="!!store.concept()">{{ subtitle() }}</p>
+      </div>
+      <app-island />
+      <button
+        type="button"
+        class="icon-btn"
+        [attr.aria-label]="
+          layout.rightOpen() ? 'Hide sources and documents' : 'Show sources and documents'
+        "
+        [attr.aria-pressed]="layout.rightOpen()"
+        (click)="layout.rightOpen.set(!layout.rightOpen())"
+      >
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="icons.inspector" />
+        </svg>
+      </button>
+    </header>
+    <main class="main">
+      <app-chat-view />
+    </main>
+  </div>
+
+  <!-- Inspector -->
+  <aside
+    class="panel"
+    aria-label="Sources and documents"
+    [attr.inert]="layout.rightOpen() ? null : ''"
+  >
+    @if (layout.rightOpen()) {
+      <app-resizer
+        edge="left"
+        label="Resize sources panel"
+        [value]="layout.rightW()"
+        [min]="RIGHT.min"
+        [max]="RIGHT.max"
+        (resized)="layout.setRight($event)"
+        (restore)="layout.setRight(RIGHT.def)"
+      />
+    }
+    <app-side-panel />
+  </aside>
+</div>

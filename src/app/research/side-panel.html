@@ -1,0 +1,126 @@
+<div class="tabs" role="tablist" aria-label="Sources and documents">
+  <button
+    id="tab-sources"
+    role="tab"
+    type="button"
+    aria-controls="panel-sources"
+    [attr.aria-selected]="tab() === 'sources'"
+    [tabindex]="tab() === 'sources' ? 0 : -1"
+    (click)="tab.set('sources')"
+    (keydown)="keys($event)"
+  >
+    Sources <span class="count">{{ store.sources().length }}</span>
+  </button>
+  <button
+    id="tab-documents"
+    role="tab"
+    type="button"
+    aria-controls="panel-documents"
+    [attr.aria-selected]="tab() === 'documents'"
+    [tabindex]="tab() === 'documents' ? 0 : -1"
+    (click)="tab.set('documents')"
+    (keydown)="keys($event)"
+  >
+    Documents <span class="count">{{ docs().length }}</span>
+  </button>
+</div>
+
+@if (tab() === 'sources') {
+  <div id="panel-sources" role="tabpanel" aria-labelledby="tab-sources" class="panel">
+    @if (store.sources().length) {
+      @for (g of groups(); track g.code) {
+        @let open = opened().has(g.code);
+        <section class="group">
+          <h3 class="group-head">
+            <button
+              type="button"
+              [attr.aria-expanded]="open"
+              [attr.aria-controls]="'srcs-' + (g.code || 'other')"
+              (click)="toggle(g.code)"
+            >
+              <span class="group-name">{{ g.name }}</span>
+              <span class="count">{{ g.items.length }}</span>
+              <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
+          </h3>
+          @if (open) {
+            <ul class="rows" [id]="'srcs-' + (g.code || 'other')">
+              @for (s of g.items; track s.id) {
+                @let shown = expanded() === s.id;
+                <li [attr.data-src]="s.id" [class.on]="sel()?.id === s.id">
+                  <div class="line">
+                    <span class="no" aria-hidden="true">{{ no(s.id) }}</span>
+                    @if (s.url) {
+                      <a dir="auto" [href]="s.url" target="_blank" rel="noopener noreferrer"
+                        >{{ s.title }}<span class="sr-only"> (opens in a new tab)</span></a
+                      >
+                    } @else {
+                      <span class="name" dir="auto">{{ s.title }}</span>
+                    }
+                    <button
+                      type="button"
+                      class="peek"
+                      [attr.aria-expanded]="shown"
+                      [attr.aria-label]="(shown ? 'Hide' : 'Show') + ' snippet: ' + s.title"
+                      (click)="expanded.set(shown ? null : s.id)"
+                    >
+                      <svg class="icon chev" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M9 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="sub">
+                    @if (domain(s.url); as d) {
+                      <span>{{ d }}</span>
+                    }
+                    @if (s.date) {
+                      <span>{{ s.date }}</span>
+                    } @else {
+                      <span class="tag">Undated</span>
+                    }
+                    @if (weak(s.url); as w) {
+                      <span class="tag">{{ w }}</span>
+                    }
+                  </p>
+                  @if (shown) {
+                    <blockquote dir="auto">{{ s.snippet || 'No snippet.' }}</blockquote>
+                    <p class="sub" dir="auto">From {{ s.from }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    } @else {
+      <p class="empty">
+        Sources appear here as the findings come in. Click one to see where a claim came from.
+      </p>
+    }
+  </div>
+} @else {
+  <div id="panel-documents" role="tabpanel" aria-labelledby="tab-documents" class="panel">
+    @if (docs().length) {
+      <ul class="docs">
+        @for (d of docs(); track d.file) {
+          <li>
+            <a [href]="d.href" [download]="d.file">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M7 3h7l5 5v13H7z" />
+                <path d="M14 3v5h5" />
+              </svg>
+              <span>
+                <span class="doc-name">{{ d.name }}</span>
+                <span class="doc-meta">{{ d.meta }} · {{ ext(d.file) }}</span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">This study’s input and result documents appear here.</p>
+    }
+  </div>
+}
